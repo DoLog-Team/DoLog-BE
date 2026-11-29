@@ -43,6 +43,9 @@ public class Artwork extends BaseEntity implements Orderable {
     @JoinColumn(name = "zone_id")
     private ExhibitionZone exhibitionZone;
 
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
     @Builder.Default
     @BatchSize(size = 100)
     @OneToMany(mappedBy = "artwork", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -357,6 +360,7 @@ public class Artwork extends BaseEntity implements Orderable {
     public void submitTo(Exhibition exhibition, ExhibitionZone zone) {
         this.exhibition = exhibition;
         this.exhibitionZone = zone;
+        this.submittedAt = LocalDateTime.now();
     }
 
     public void updateLocationMap(String locationMap) {
@@ -373,6 +377,7 @@ public class Artwork extends BaseEntity implements Orderable {
         }
         this.exhibition = null;
         this.exhibitionZone = null;
+        this.submittedAt = null;
         this.orderIndex = null;
         this.locationMap = null;
         this.hiddenAt = null;

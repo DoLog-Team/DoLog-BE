@@ -26,7 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 
 // 전시의 작품 노출을 "현재 플랜의 작품 노출 한도"에 맞게 다시 계산한다.
-// 출품/등록 순서(createdAt) 기준으로 한도 안은 공개, 넘는 분은 자동 미노출(plan_limit_exceeded_at)로 바꾼다.
+// 출품 순서(submittedAt) 기준으로 한도 안은 공개, 넘는 분은 자동 미노출(plan_limit_exceeded_at)로 바꾼다.
+// createdAt(작품 레코드 생성 시각)이 아니라 submittedAt(이 전시에 출품한 시각)을 써야 한다 — 초안을 미리 만들어뒀다가 나중에 출품해도 "늦게 출품한 작품"으로 취급돼야 하기 때문.
 // 전시 동선 순서(구역 순서)는 진열용 순서일 뿐이고, 한도 초과는 "가장 늦게 출품한 작품"이어야 하므로 동선 순서를 쓰지 않는다 (기획 확인).
 // 관리자가 직접 숨긴 작품(hiddenAt)은 애초에 대상에서 빠지므로, 숨기면 뒤 작품이 자동으로 당겨 올라온다.
 // cause(PLAN_CHANGE/ARTWORK_CHANGE)에 따라 작가에게 보내는 알림의 종류·묶음 방식이 달라진다 (기획 확정 스펙 기준).
@@ -48,11 +49,12 @@ public class ArtworkPlanLimitService {
             return;
         }
 
-        // 노출 순서(동선)가 아니라 출품/등록 순서 기준으로 한도를 판단한다 — 한도를 넘기는 건 "새로 출품한 작품"이어야 한다.
+        // 노출 순서(동선)가 아니라 출품 순서 기준으로 한도를 판단한다 — 한도를 넘기는 건 "새로 출품한 작품"이어야 한다.
+        // id를 2차 정렬 키로 둬서 submittedAt이 같은 시각으로 찍히는 경우에도 순서가 흔들리지 않게 한다.
         List<Artwork> candidates = artworkRepository.findAll(
                 Specification.where(ArtworkSpecification.withExhibitionId(exhibitionId))
                         .and(ArtworkSpecification.withHidden(false)),
-                Sort.by(Sort.Direction.ASC, "createdAt")
+                Sort.by(Sort.Direction.ASC, "submittedAt").and(Sort.by(Sort.Direction.ASC, "id"))
         );
 
         List<Artwork> newlyExceeded = new ArrayList<>();
