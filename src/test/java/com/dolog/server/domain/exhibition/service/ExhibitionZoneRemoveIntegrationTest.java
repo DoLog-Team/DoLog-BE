@@ -504,6 +504,73 @@ class ExhibitionZoneRemoveIntegrationTest {
     }
 
     @Test
+    @DisplayName("그룹 0개 전시에 그룹을 만들면 그룹 없는 공개 작품은 새 그룹 등록 알림과 자동 임시저장 알림을 둘 다 받는다")
+    @SuppressWarnings("unchecked")
+    void createZoneSendsZoneCreatedAndUnpublishedToUngroupedArtwork() {
+        Fixture f = new Fixture();
+        f.removeAllZones();
+        UUID artworkId = f.publishedArtworkWithArtist("그룹 없는 공개 작품", null, false);
+
+        exhibitionZoneService.createZone(f.exhibitionId, f.ownerId, false, createRequest("새 그룹"));
+
+        ArgumentCaptor<Map<String, String>> created = ArgumentCaptor.forClass(Map.class);
+        verify(notificationService, times(1)).send(
+                any(Account.class), eq(NotificationType.ARTWORK_GROUP_ASSIGNED), created.capture(), eq(f.exhibitionId));
+        assertEquals("새 그룹", created.getValue().get("zoneName"));
+        assertEquals(artworkId.toString(), created.getValue().get("artworkId"));
+        verify(notificationService, times(1)).send(
+                any(Account.class), eq(NotificationType.ARTWORK_UNPUBLISHED), anyMap(), eq(f.exhibitionId));
+    }
+
+    @Test
+    @DisplayName("그룹이 있는 전시에 그룹을 만들면 그룹 없는 작품에만 새 그룹 등록 알림이 가고 그룹 있는 작품에는 가지 않는다")
+    @SuppressWarnings("unchecked")
+    void createZoneNotifiesOnlyUngroupedArtwork() {
+        Fixture f = new Fixture();
+        f.publishedArtworkWithArtist("그룹 있는 작품", f.keptZoneId);
+        UUID ungroupedDraftId = f.draftArtworkWithArtist("그룹 없는 임시저장 작품");
+
+        exhibitionZoneService.createZone(f.exhibitionId, f.ownerId, false, createRequest("둘째 그룹"));
+
+        ArgumentCaptor<Map<String, String>> created = ArgumentCaptor.forClass(Map.class);
+        verify(notificationService, times(1)).send(
+                any(Account.class), eq(NotificationType.ARTWORK_GROUP_ASSIGNED), created.capture(), eq(f.exhibitionId));
+        assertEquals(ungroupedDraftId.toString(), created.getValue().get("artworkId"));
+        assertEquals("둘째 그룹", created.getValue().get("zoneName"));
+        verify(notificationService, times(1)).send(any(), any(), anyMap(), any());
+    }
+
+    @Test
+    @DisplayName("일괄 저장으로 그룹 두 개를 한 번에 만들면 작품마다 알림 하나에 두 그룹 이름이 모두 담긴다")
+    @SuppressWarnings("unchecked")
+    void saveZonesSendsOneZoneCreatedWithAllNewNames() throws Exception {
+        Fixture f = new Fixture();
+        UUID ungroupedDraftId = f.draftArtworkWithArtist("그룹 없는 임시저장 작품");
+
+        exhibitionZoneService.saveZones(f.exhibitionId, f.ownerId, new ObjectMapper().readValue("""
+                {"zones": [{"id": "%s", "name": "남길 그룹", "orderId": 1},
+                           {"name": "그룹A", "orderId": 2}, {"name": "그룹B", "orderId": 3}]}
+                """.formatted(f.keptZoneId), ExhibitionZoneBulkSaveRequest.class));
+
+        ArgumentCaptor<Map<String, String>> created = ArgumentCaptor.forClass(Map.class);
+        verify(notificationService, times(1)).send(
+                any(Account.class), eq(NotificationType.ARTWORK_GROUP_ASSIGNED), created.capture(), eq(f.exhibitionId));
+        assertEquals("그룹A, 그룹B", created.getValue().get("zoneName"));
+        assertEquals(ungroupedDraftId.toString(), created.getValue().get("artworkId"));
+    }
+
+    @Test
+    @DisplayName("새 그룹 없이 기존 그룹만 저장하면 새 그룹 등록 알림은 가지 않는다")
+    void saveZonesWithoutNewZoneSendsNoZoneCreated() throws Exception {
+        Fixture f = new Fixture();
+        f.draftArtworkWithArtist("그룹 없는 임시저장 작품");
+
+        exhibitionZoneService.saveZones(f.exhibitionId, f.ownerId, requestKeeping(f.keptZoneId));
+
+        verify(notificationService, never()).send(any(), any(), anyMap(), any());
+    }
+
+    @Test
     @DisplayName("그룹 단건 삭제로 그룹이 풀린 공개 작품도 다른 그룹이 남아 있으면 임시저장이 된다")
     void deleteZoneDraftsPublishedArtwork() {
         Fixture f = new Fixture();
@@ -701,6 +768,27 @@ class ExhibitionZoneRemoveIntegrationTest {
                 if (autoDrafted) {
                     artwork.autoDraft(LocalDateTime.now());
                 }
+                return artwork.getId();
+            });
+        }
+
+        // 작가 계정이 연결된 그룹 없는 임시저장 작품 (작가가 직접 내린 작품)
+        UUID draftArtworkWithArtist(String title) {
+            return write(() -> {
+                Artist artist = artistRepository.save(Artist.builder()
+                        .account(account("artist-" + UUID.randomUUID(), Role.ARTIST_ADMIN))
+                        .nameKo("작가")
+                        .build());
+                Artwork artwork = artworkRepository.save(Artwork.builder()
+                        .exhibition(exhibitionRepository.getReferenceById(exhibitionId))
+                        .title(title)
+                        .status(ArtworkStatus.DRAFT)
+                        .build());
+                artworkArtistMapRepository.save(ArtworkArtistMap.builder()
+                        .artwork(artwork)
+                        .artist(artist)
+                        .artistRole("작가")
+                        .build());
                 return artwork.getId();
             });
         }
