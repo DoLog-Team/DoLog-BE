@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// 플랜 한도는 "출품/등록 순서(createdAt)" 기준으로 센다 — 전시 동선 순서(구역 순서)는 진열용일 뿐,
+// 플랜 한도는 "출품 순서(submittedAt)" 기준으로 센다 — 전시 동선 순서(구역 순서)는 진열용일 뿐,
 // 한도를 넘기는 건 항상 "가장 늦게 출품한 작품"이어야 한다
 @SpringBootTest
 @ActiveProfiles("local")
@@ -57,7 +57,7 @@ class ArtworkPlanLimitServiceTest {
     @Autowired EntityManager em;
 
     @Test
-    @DisplayName("한도는 출품 순서(createdAt) 기준으로 세고, 동선 순서(구역)는 보지 않는다")
+    @DisplayName("한도는 출품 순서(submittedAt) 기준으로 세고, 동선 순서(구역)는 보지 않는다")
     void countsByCreationOrderNotExhibitionWalkOrder() {
         Account owner = accounts.saveAndFlush(Account.builder().role(Role.EXHIBITION_ADMIN).accountStatus(AccountStatus.ACTIVE).build());
         Exhibition exhibition = exhibitions.saveAndFlush(Exhibition.builder()
@@ -94,6 +94,47 @@ class ArtworkPlanLimitServiceTest {
         assertFalse(artworks.findById(a1.getId()).orElseThrow().exceedsPlanLimit());
         assertFalse(artworks.findById(b1.getId()).orElseThrow().exceedsPlanLimit());
         assertTrue(artworks.findById(a2.getId()).orElseThrow().exceedsPlanLimit());
+    }
+
+    @Test
+    @DisplayName("초안을 먼저 만들어뒀다가 나중에 출품해도, 출품 순서(submittedAt) 기준으로 가장 늦게 출품한 작품이 한도를 초과한다")
+    void ordersBySubmissionTimeNotRecordCreationTime() {
+        Account owner = accounts.saveAndFlush(Account.builder().role(Role.EXHIBITION_ADMIN).accountStatus(AccountStatus.ACTIVE).build());
+        Exhibition exhibition = exhibitions.saveAndFlush(Exhibition.builder()
+                .account(owner).univName("대학").deptName("학과").slug("plan-limit-" + UUID.randomUUID()).build());
+        ExhibitionZone zone = zones.saveAndFlush(ExhibitionZone.builder().exhibition(exhibition).name("A").orderId(1).build());
+
+        Artist artist = artists.saveAndFlush(Artist.builder().account(
+                accounts.saveAndFlush(Account.builder().role(Role.ARTIST_ADMIN).accountStatus(AccountStatus.ACTIVE).build())
+        ).nameKo("작가").build());
+
+        // old는 레코드 생성(createdAt)은 가장 먼저지만, 초안 상태로 두다가 가장 나중에 출품한다.
+        Artwork old = Artwork.builder().title("오래된 초안").description("설명").build();
+        old.getArtworkArtistMaps().add(ArtworkArtistMap.builder().artwork(old).artist(artist).artistRole("").build());
+        old = artworks.saveAndFlush(old);
+
+        Artwork a1 = submitted(artist, exhibition, zone, 10, "A-1");
+
+        // old를 가장 나중에 출품 — createdAt은 a1보다 이르지만, submittedAt은 a1보다 늦다.
+        old.submitTo(exhibition, zone);
+        old.updateOrder(20);
+        artworks.saveAndFlush(old);
+
+        Plan plan = plans.saveAndFlush(Plan.builder().name("테스트 플랜").maxArtworkCount(1).build());
+        subscriptions.saveAndFlush(Subscription.builder()
+                .exhibition(exhibition).plan(plan).status(SubscriptionStatus.ACTIVE)
+                .billingCycle(BillingCycle.MONTHLY).months(1)
+                .startedAt(LocalDateTime.now()).endedAt(LocalDateTime.now().plusMonths(1))
+                .build());
+        em.flush();
+        em.clear();
+
+        service.recompute(exhibition.getId(), PlanLimitRecomputeCause.ARTWORK_CHANGE);
+        em.flush();
+        em.clear();
+
+        assertFalse(artworks.findById(a1.getId()).orElseThrow().exceedsPlanLimit());
+        assertTrue(artworks.findById(old.getId()).orElseThrow().exceedsPlanLimit());
     }
 
     @Test
