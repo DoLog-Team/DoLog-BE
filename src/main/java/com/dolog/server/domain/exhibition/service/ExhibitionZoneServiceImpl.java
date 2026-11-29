@@ -107,9 +107,11 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
                 ? List.of()
                 : removeZones(exhibition, removedZones);
 
+        List<String> createdZoneNames = new ArrayList<>();
         for (ExhibitionZoneBulkSaveRequest.ZoneItem item : request.getZones()) {
             String description = TextUtils.normalizeNewlines(item.getDescription());
             if (item.getId() == null) {
+                createdZoneNames.add(item.getName());
                 exhibitionZoneRepository.save(ExhibitionZone.builder()
                         .exhibition(exhibition)
                         .name(item.getName())
@@ -121,6 +123,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
             }
         }
 
+        notifyZonesCreated(exhibition, createdZoneNames);
         syncArtworkStatus(exhibition, ungroupedArtworks);
 
         // 저장 결과를 orderId 순으로 응답
@@ -147,6 +150,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
                 .build();
 
         exhibitionZoneRepository.save(zone);
+        notifyZonesCreated(exhibition, List.of(zone.getName()));
         syncArtworkStatus(exhibition, List.of());
 
         return ExhibitionZoneCreateResponse.from(zone);
@@ -222,6 +226,18 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
         exhibitionGuideMapRepository.clearZone(zones);
         exhibitionZoneRepository.deleteAll(zones);
         return ungroupedArtworks;
+    }
+
+    // 새 그룹이 생기면 그룹이 없는 작품의 작가에게 "새 작품 그룹 등록" 알림을 보낸다. 한 번에 여러 개를 만들면 알림 하나에 이름을 모두 담는다
+    private void notifyZonesCreated(Exhibition exhibition, List<String> zoneNames) {
+        if (zoneNames.isEmpty()) {
+            return;
+        }
+        List<Artwork> ungrouped = artworkRepository.findByExhibitionId(exhibition.getId()).stream()
+                .filter(artwork -> artwork.getExhibitionZone() == null)
+                .toList();
+        notifyArtists(exhibition, ungrouped, NotificationType.ARTWORK_GROUP_ASSIGNED,
+                Map.of("zoneName", String.join(", ", zoneNames)));
     }
 
     // 그룹 저장 뒤 "공개 작품은 필수값을 채운다" 규칙을 맞춘다. 그룹은 전시에 그룹이 하나라도 있을 때만 필수다.
