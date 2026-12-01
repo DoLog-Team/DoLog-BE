@@ -70,7 +70,7 @@ dependencies {
 
 	// Swagger
 	// Spring Boot 3.5와 함께 갱신한 springdoc 버전
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.9.1'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.0'
 
 	// JWT (JJWT) — api/impl/jackson은 반드시 동일 버전으로 유지할 것
 	implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
@@ -78,11 +78,11 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
 
 	//S3
-	implementation 'software.amazon.awssdk:s3:2.55.14'
+	implementation 'software.amazon.awssdk:s3:2.57.12'
 
 	// 이미지 처리 및 WebP 변환을 위한 라이브러리
-	implementation 'com.sksamuel.scrimage:scrimage-core:4.6.8'
-	implementation 'com.sksamuel.scrimage:scrimage-webp:4.6.8'
+	implementation 'com.sksamuel.scrimage:scrimage-core:4.6.11'
+	implementation 'com.sksamuel.scrimage:scrimage-webp:4.6.11'
 }
 
 dependencyManagement {
