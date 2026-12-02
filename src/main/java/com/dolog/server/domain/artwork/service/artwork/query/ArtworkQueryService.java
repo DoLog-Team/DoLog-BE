@@ -10,6 +10,7 @@ import com.dolog.server.domain.artwork.web.dto.response.ArtworkListResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ArtworkQueryService {
+
+    private static final int POPULAR_ARTWORK_LIMIT = 10;
 
     private final ArtworkRepository artworkRepository;
     private final ArtworkMetaLoader artworkMetaLoader;
@@ -113,6 +116,38 @@ public class ArtworkQueryService {
                 spec,
                 artworkSortProvider.getSort(sort)
         );
+
+        if (artworks.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        var meta = artworkMetaLoader.load(artworks);
+
+        return artworkResponseMapper.toArtworkListResponses(
+                artworks,
+                meta.artistMap(),
+                meta.exhibitionMap()
+        );
+    }
+
+    /*
+     * =========================================================
+     * Popular Artwork (메인 "인기 작품")
+     * =========================================================
+     */
+
+    public List<ArtworkListResponse> getPopularArtworks() {
+
+        // 조회수 0인 작품까지 채우지 않기 위해 조회수가 있는 작품만 대상으로 한다.
+        Specification<Artwork> spec = Specification
+                .where(ArtworkSpecification.visibleOnDolog())
+                .and(ArtworkSpecification.withExhibitionLeftFetch())
+                .and(ArtworkSpecification.hasViews());
+
+        Pageable pageable = PageRequest.of(0, POPULAR_ARTWORK_LIMIT,
+                Sort.by(Sort.Direction.DESC, "viewCount").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        List<Artwork> artworks = artworkRepository.findAll(spec, pageable).getContent();
 
         if (artworks.isEmpty()) {
             return Collections.emptyList();

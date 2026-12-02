@@ -28,6 +28,7 @@ import com.dolog.server.domain.artwork.web.dto.response.ArtworkContentImageRespo
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkCreateResponse;
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkImgCreateResponse;
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkImgUpdateResponse;
+import com.dolog.server.domain.artwork.web.dto.response.ArtworkListResponse;
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkUpdateFullResponse;
 import org.springframework.web.multipart.MultipartFile;
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkSubmitResponse;
@@ -82,6 +83,13 @@ public class ArtworkServiceImpl implements ArtworkService {
                 search,
                 sort
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ArtworkListResponse> getPopularArtworks() {
+
+        return artworkQueryService.getPopularArtworks();
     }
 
     //============================================================
