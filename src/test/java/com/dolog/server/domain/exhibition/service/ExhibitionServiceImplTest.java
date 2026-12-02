@@ -9,6 +9,7 @@ import com.dolog.server.domain.artwork.entity.enums.ArtworkStatus;
 import com.dolog.server.domain.artwork.repository.ArtworkRepository;
 import com.dolog.server.domain.exhibition.entity.Exhibition;
 import com.dolog.server.domain.exhibition.entity.ExhibitionDetail;
+import com.dolog.server.domain.exhibition.web.dto.response.basic.ExhibitionListItemResponse;
 import com.dolog.server.domain.exhibition.web.dto.response.basic.ExhibitionMainResponse;
 import com.dolog.server.domain.notification.entity.enums.NotificationType;
 import com.dolog.server.domain.notification.service.NotificationService;
@@ -38,6 +39,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -100,6 +102,23 @@ class ExhibitionServiceImplTest {
 
     @InjectMocks
     private ExhibitionServiceImpl service;
+
+    @Test
+    @DisplayName("전시 목록 조회 응답에 각 전시의 공개 여부(isPublic)가 포함된다")
+    void exhibitionListIncludesIsPublic() {
+        Exhibition publicExhibition = Exhibition.builder()
+                .id(UUID.randomUUID()).slug("public-exhibition").isPublic(true).build();
+        Exhibition privateExhibition = Exhibition.builder()
+                .id(UUID.randomUUID()).slug("private-exhibition").isPublic(false).build();
+
+        when(exhibitionRepository.findExhibitions(null, null, null, null))
+                .thenReturn(List.of(publicExhibition, privateExhibition));
+
+        List<ExhibitionListItemResponse> result = service.getExhibitions(null, null, null, null);
+
+        assertTrue(result.get(0).isPublic());
+        assertFalse(result.get(1).isPublic());
+    }
 
     @Test
     @DisplayName("작가 참여 코드를 허용된 문자로 구성된 8자리 코드로 재발급한다")

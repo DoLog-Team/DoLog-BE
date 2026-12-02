@@ -3,6 +3,7 @@ package com.dolog.server.domain.exhibition.web.dto.response.basic;
 import com.dolog.server.domain.exhibition.entity.ExhibitionDetail;
 import com.dolog.server.domain.exhibition.entity.Exhibition;
 import com.dolog.server.domain.exhibition.entity.enums.ExhibitionType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,6 +28,9 @@ public class ExhibitionListItemResponse {
 
     private Long dDay;
     private String logoImg;
+
+    @JsonProperty("isPublic")
+    private boolean isPublic;
 
     public static ExhibitionListItemResponse of(
             Exhibition exhibition,
@@ -53,6 +57,7 @@ public class ExhibitionListItemResponse {
                 .address(exhibition.getExhibitionMap() != null ? exhibition.getExhibitionMap().getAddress() : null)
                 .dDay(dDay)
                 .logoImg(detail != null ? detail.getLogoImg() : null)
+                .isPublic(exhibition.isPublic())
                 .build();
     }
 
