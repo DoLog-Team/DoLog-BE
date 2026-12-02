@@ -11,6 +11,9 @@ import java.util.UUID;
 public interface ArtworkService {
     Object getArtworks(Boolean main, String category, String search, String sort);
 
+    // 메인페이지 "인기 작품": 최근 30일간 고유 조회수 상위 10개 (존재하는 만큼만 반환)
+    List<ArtworkListResponse> getPopularArtworks();
+
     ArtworkCreateResponse createArtwork(UUID accountId, ArtworkCreateRequest request);
 
     ArtworkImgCreateResponse createArtworkImages(UUID accountId, boolean isDologAdmin, UUID artworkId, List<ArtworkImgCreateRequest> requests);

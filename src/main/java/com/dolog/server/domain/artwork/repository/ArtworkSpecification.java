@@ -78,6 +78,11 @@ public class ArtworkSpecification {
                 );
     }
 
+    // 인기 작품: 조회수 0인 작품까지 채우지 않기 위한 조건
+    public static Specification<Artwork> hasViews() {
+        return (root, query, cb) -> cb.greaterThan(root.get("viewCount"), 0L);
+    }
+
     // 두록 어드민 전체 조회용. 공개 여부/노출 상태와 무관하게 조건만 건다.
     public static Specification<Artwork> withExhibitionId(UUID exhibitionId) {
         return (root, query, cb) ->

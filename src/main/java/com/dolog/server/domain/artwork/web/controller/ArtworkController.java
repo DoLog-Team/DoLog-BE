@@ -64,6 +64,13 @@ public class ArtworkController {
         return SuccessResponse.ok(data);
     }
 
+    // 1-2. 메인페이지 "인기 작품" 조회: 최근 30일간 고유 조회수 상위 10개 (존재하는 만큼만 반환, 페이지네이션 없음)
+    @Operation(summary = "인기 작품 조회")
+    @GetMapping("/artworks/popular")
+    public SuccessResponse<List<ArtworkListResponse>> getPopularArtworks() {
+        return SuccessResponse.ok(artworkService.getPopularArtworks());
+    }
+
     // 1-1. 작품 카테고리 목록 조회 (공개): 작가 어드민 폼 드롭다운, 두록 공개 필터용
     @Operation(summary = "작품 카테고리 목록 조회")
     @GetMapping("/artworks/categories")
