@@ -410,7 +410,7 @@ public class ArtworkDetailQueryService {
     private ArtworkDetailResponse.ParticipantInfo
     convertToParticipantInfo(ArtworkArtistMap map, boolean profileAccessible) {
 
-        ArtistProfile profile = map.getArtistProfile();
+        ArtistProfile profile = map.getResolvedProfile();
         boolean showProfile = profile != null && profileAccessible;
 
         return ArtworkDetailResponse.ParticipantInfo.builder()
