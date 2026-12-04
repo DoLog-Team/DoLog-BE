@@ -120,7 +120,7 @@ public class ArtworkResponseMapper {
             ArtworkArtistMap map
     ) {
 
-        ArtistProfile profile = map.getArtistProfile();
+        ArtistProfile profile = map.getResolvedProfile();
 
         return ArtworkDetailResponse.ParticipantInfo.builder()
                 .artistId(map.getArtist().getId())

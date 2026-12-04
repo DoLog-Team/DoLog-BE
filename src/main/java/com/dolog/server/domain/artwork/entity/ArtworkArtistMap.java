@@ -42,16 +42,24 @@ public class ArtworkArtistMap extends BaseEntity {
     @Column(name = "artist_role", length = 100, nullable = false)
     private String artistRole;
 
+    // 매핑에 프로필이 안 걸려 있으면 작가의 대표 프로필로 대신한다.
+    public ArtistProfile getResolvedProfile() {
+        return artistProfile != null ? artistProfile : artist.getProfile();
+    }
+
     public String getProfileNameKo() {
-        return artistProfile != null ? artistProfile.getNameKo() : artist.getProfileNameKo();
+        ArtistProfile profile = getResolvedProfile();
+        return profile != null ? profile.getNameKo() : null;
     }
 
     public String getProfileNameEn() {
-        return artistProfile != null ? artistProfile.getNameEn() : artist.getProfileNameEn();
+        ArtistProfile profile = getResolvedProfile();
+        return profile != null ? profile.getNameEn() : null;
     }
 
     public String getPurchaseContactUrl() {
-        return artistProfile != null ? artistProfile.getPurchaseContactUrl() : artist.getPurchaseContactUrl();
+        ArtistProfile profile = getResolvedProfile();
+        return profile != null ? profile.getPurchaseContactUrl() : null;
     }
 
     public void updateRole(String artistRole) {
