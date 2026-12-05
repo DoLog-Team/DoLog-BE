@@ -110,6 +110,7 @@ public class ArtworkSubmissionProcessor {
         }
 
         Exhibition exhibition = artwork.getExhibition();
+        exhibition.requireNotDeleted();
         ExhibitionFieldSettings settings = fieldSettingsRepository.findByExhibitionId(exhibition.getId())
                 .orElseGet(() -> ExhibitionFieldSettings.defaultsFor(exhibition));
 
@@ -123,6 +124,7 @@ public class ArtworkSubmissionProcessor {
 
         Artist artist = artworkValidator.getLoginArtist(accountId);
         Artwork artwork = artworkValidator.getOwnedArtwork(artworkId, artist);
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         Exhibition exhibition = artwork.getExhibition();
         if (exhibition == null) {
@@ -130,6 +132,7 @@ public class ArtworkSubmissionProcessor {
         }
         String artworkTitle = artwork.getTitle();
 
+        exhibition.requireNotDeleted();
         artworkSubmissionCanceller.cancel(artwork);
         artworkPlanLimitService.recompute(exhibition.getId(), PlanLimitRecomputeCause.ARTWORK_CHANGE);
 
@@ -154,9 +157,11 @@ public class ArtworkSubmissionProcessor {
 
     private Exhibition getJoinedExhibition(UUID exhibitionId, Artist artist) {
 
-        return exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(exhibitionId, artist.getId())
+        Exhibition exhibition = exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(exhibitionId, artist.getId())
                 .filter(map -> map.getStatus() == ExhibitionArtistStatus.JOINED)
                 .map(ExhibitionArtistMap::getExhibition)
                 .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTIST_NOT_JOINED_EXHIBITION));
+        exhibition.requireNotDeleted();
+        return artworkValidator.lockExhibitionForUpdate(exhibitionId);
     }
 }

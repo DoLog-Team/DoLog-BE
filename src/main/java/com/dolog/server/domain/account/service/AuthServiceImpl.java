@@ -70,7 +70,7 @@ public class AuthServiceImpl implements AuthService {
         exhibitionLoginAttemptLimiter.requireNotLocked(clientIp);
         var exhibition = Optional.ofNullable(entryCode)
                 .filter(code -> code.matches("[2-9A-HJ-KM-NP-Za-hj-km-np-z]{8}"))
-                .flatMap(code -> exhibitionRepository.findByEntryCode(code.toUpperCase(Locale.ROOT)))
+                .flatMap(code -> exhibitionRepository.findByEntryCodeAndDeletedAtIsNull(code.toUpperCase(Locale.ROOT)))
                 .filter(found -> found.getAccount().getRole() == Role.EXHIBITION_ADMIN)
                 .orElse(null);
         if (exhibition == null) {

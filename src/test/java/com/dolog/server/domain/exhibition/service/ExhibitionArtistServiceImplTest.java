@@ -111,7 +111,7 @@ class ExhibitionArtistServiceImplTest {
                         null
                 );
 
-        when(exhibitionRepository.existsById(exhibitionId))
+        when(exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId))
                 .thenReturn(true);
         when(exhibitionArtistMapRepository.findArtists(exhibitionId))
                 .thenReturn(new ArrayList<>(List.of(second, first)));
@@ -147,7 +147,7 @@ class ExhibitionArtistServiceImplTest {
                         null
                 );
 
-        when(exhibitionRepository.existsById(exhibitionId))
+        when(exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId))
                 .thenReturn(true);
         when(exhibitionArtistMapRepository.findArtists(exhibitionId))
                 .thenReturn(new ArrayList<>(List.of(first, second)));
@@ -202,9 +202,9 @@ class ExhibitionArtistServiceImplTest {
                 accountRepository
         );
         lockOrder.verify(accountRepository).findById(ownerId);
-        lockOrder.verify(exhibitionRepository).findById(exhibition.getId());
+        lockOrder.verify(exhibitionRepository).findByIdAndDeletedAtIsNull(exhibition.getId());
         lockOrder.verify(exhibitionRepository)
-                .findByIdForUpdate(exhibition.getId());
+                .findNotDeletedByIdForUpdate(exhibition.getId());
 
         assertEquals(ExhibitionArtistStatus.REMOVED, map.getStatus());
         assertNull(artwork.getExhibition());
@@ -398,7 +398,7 @@ class ExhibitionArtistServiceImplTest {
                         List.of(ExhibitionArtistStatus.JOINED, ExhibitionArtistStatus.PENDING)
                 ))
                 .thenReturn(true);
-        when(exhibitionRepository.findByIdForUpdate(exhibition.getId()))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -428,7 +428,7 @@ class ExhibitionArtistServiceImplTest {
                         List.of(ExhibitionArtistStatus.JOINED, ExhibitionArtistStatus.PENDING)
                 );
         lockOrder.verify(exhibitionRepository)
-                .findByIdForUpdate(exhibition.getId());
+                .findNotDeletedByIdForUpdate(exhibition.getId());
         lockOrder.verify(exhibitionArtistMapRepository)
                 .findByExhibitionIdAndArtistId(
                         exhibition.getId(),
@@ -494,7 +494,7 @@ class ExhibitionArtistServiceImplTest {
                         List.of(ExhibitionArtistStatus.JOINED, ExhibitionArtistStatus.PENDING)
                 ))
                 .thenReturn(true);
-        when(exhibitionRepository.findByIdForUpdate(exhibition.getId()))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -533,7 +533,7 @@ class ExhibitionArtistServiceImplTest {
                         List.of(ExhibitionArtistStatus.JOINED, ExhibitionArtistStatus.PENDING)
                 ))
                 .thenReturn(true);
-        when(exhibitionRepository.findByIdForUpdate(exhibition.getId()))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -576,7 +576,7 @@ class ExhibitionArtistServiceImplTest {
                         List.of(ExhibitionArtistStatus.JOINED, ExhibitionArtistStatus.PENDING)
                 ))
                 .thenReturn(true);
-        when(exhibitionRepository.findByIdForUpdate(exhibition.getId()))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -963,9 +963,9 @@ class ExhibitionArtistServiceImplTest {
                 accountRepository
         );
         lockOrder.verify(accountRepository).findById(ownerId);
-        lockOrder.verify(exhibitionRepository).findById(exhibition.getId());
+        lockOrder.verify(exhibitionRepository).findByIdAndDeletedAtIsNull(exhibition.getId());
         lockOrder.verify(exhibitionRepository)
-                .findByIdForUpdate(exhibition.getId());
+                .findNotDeletedByIdForUpdate(exhibition.getId());
 
         assertEquals(ExhibitionArtistStatus.REMOVED, map.getStatus());
         assertNull(artwork.getExhibition());
@@ -1074,7 +1074,7 @@ class ExhibitionArtistServiceImplTest {
 
         when(artistRepository.findByAccountId(accountId))
                 .thenReturn(Optional.of(artist));
-        when(exhibitionRepository.findByArtistJoinCode("2345ABCD"))
+        when(exhibitionRepository.findByArtistJoinCodeAndDeletedAtIsNull("2345ABCD"))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -1089,7 +1089,7 @@ class ExhibitionArtistServiceImplTest {
         assertEquals(exhibition.getId(), response.exhibitionId());
         assertEquals("졸업전시", response.exhibitionTitle());
         assertNull(response.greetingFormat());
-        verify(exhibitionRepository).findByArtistJoinCode("2345ABCD");
+        verify(exhibitionRepository).findByArtistJoinCodeAndDeletedAtIsNull("2345ABCD");
     }
 
     @Test
@@ -1105,7 +1105,7 @@ class ExhibitionArtistServiceImplTest {
 
         when(artistRepository.findByAccountId(accountId))
                 .thenReturn(Optional.of(artist));
-        when(exhibitionRepository.findByArtistJoinCode("2345ABCD"))
+        when(exhibitionRepository.findByArtistJoinCodeAndDeletedAtIsNull("2345ABCD"))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -1154,7 +1154,7 @@ class ExhibitionArtistServiceImplTest {
 
         when(artistRepository.findByAccountId(accountId))
                 .thenReturn(Optional.of(artist));
-        when(exhibitionRepository.findByArtistJoinCode("2345ABCD"))
+        when(exhibitionRepository.findByArtistJoinCodeAndDeletedAtIsNull("2345ABCD"))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(
                 exhibition.getId(),
@@ -1185,7 +1185,7 @@ class ExhibitionArtistServiceImplTest {
 
         when(artistRepository.findByAccountId(accountId))
                 .thenReturn(Optional.of(artist));
-        when(exhibitionRepository.findByArtistJoinCode("2345ABCD"))
+        when(exhibitionRepository.findByArtistJoinCodeAndDeletedAtIsNull("2345ABCD"))
                 .thenReturn(Optional.of(exhibition));
 
         ExhibitionException exception = assertThrows(
@@ -1524,7 +1524,7 @@ class ExhibitionArtistServiceImplTest {
     private Exhibition exhibition(UUID ownerId) {
         Exhibition exhibition = buildExhibition(ownerId);
 
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
 
         return exhibition;
@@ -1533,9 +1533,9 @@ class ExhibitionArtistServiceImplTest {
     private Exhibition lockedExhibition(UUID ownerId) {
         Exhibition exhibition = buildExhibition(ownerId);
 
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
-        when(exhibitionRepository.findByIdForUpdate(exhibition.getId()))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
 
         return exhibition;

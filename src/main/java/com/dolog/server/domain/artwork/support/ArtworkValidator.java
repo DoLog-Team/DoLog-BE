@@ -61,16 +61,18 @@ public class ArtworkValidator {
             UUID exhibitionId
     ) {
 
-        return exhibitionZoneRepository
+        ExhibitionZone zone = exhibitionZoneRepository
                 .findByIdAndExhibitionId(zoneId, exhibitionId)
                 .orElseThrow(() ->
                         new ArtworkException(ArtworkErrorCode.INVALID_EXHIBITION_ZONE));
+        zone.getExhibition().requireNotDeleted();
+        return zone;
     }
 
     // 전시 어드민 본인 전시인지 확인한다
     public Exhibition getOwnedExhibition(UUID accountId, UUID exhibitionId) {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
@@ -93,4 +95,22 @@ public class ArtworkValidator {
 
         return ids.stream().map(found::get).toList();
     }
+
+    // 삭제와 동시에 들어온 작품 수정이 과거 전시 연결을 다시 저장하지 않도록 한다.
+    public void lockSubmittedExhibitionForUpdate(Artwork artwork) {
+        if (artwork.getExhibition() != null) {
+            lockExhibitionForUpdate(artwork.getExhibition().getId());
+        }
+    }
+
+    public Exhibition lockExhibitionForUpdate(UUID exhibitionId) {
+        return exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
+                .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
+    }
+
+    public Exhibition getOwnedExhibitionForUpdate(UUID accountId, UUID exhibitionId) {
+        getOwnedExhibition(accountId, exhibitionId);
+        return lockExhibitionForUpdate(exhibitionId);
+    }
+
 }

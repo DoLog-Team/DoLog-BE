@@ -113,7 +113,7 @@ class ArtistProfileServiceImplTest {
                 new byte[]{1}
         );
 
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(artistRepository.findById(artist.getId()))
                 .thenReturn(Optional.of(artist));
@@ -168,7 +168,7 @@ class ArtistProfileServiceImplTest {
 
         when(accountRepository.findById(dologAdmin.getId()))
                 .thenReturn(Optional.of(dologAdmin));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(profileRepository.findListItemsByExhibitionId(
                 exhibition.getId()
@@ -199,7 +199,7 @@ class ArtistProfileServiceImplTest {
 
         when(accountRepository.findById(exhibitionAdmin.getId()))
                 .thenReturn(Optional.of(exhibitionAdmin));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(profileRepository.findListItemsByExhibitionId(
                 exhibition.getId()
@@ -227,7 +227,7 @@ class ArtistProfileServiceImplTest {
 
         when(accountRepository.findById(actor.getId()))
                 .thenReturn(Optional.of(actor));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
 
         assertThrows(
@@ -379,7 +379,7 @@ class ArtistProfileServiceImplTest {
         );
         when(profileRepository.findById(profile.getId()))
                 .thenReturn(Optional.of(profile));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository
                 .existsByExhibitionIdAndArtistIdAndStatus(
@@ -413,7 +413,7 @@ class ArtistProfileServiceImplTest {
         );
         when(profileRepository.findById(profile.getId()))
                 .thenReturn(Optional.of(profile));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository
                 .existsByExhibitionIdAndArtistIdAndStatus(
@@ -470,7 +470,7 @@ class ArtistProfileServiceImplTest {
         );
         when(profileRepository.findById(profile.getId()))
                 .thenReturn(Optional.of(profile));
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository
                 .existsByExhibitionIdAndArtistIdAndStatus(
@@ -766,7 +766,7 @@ class ArtistProfileServiceImplTest {
             ArtistProfile profile,
             Exhibition exhibition
     ) {
-        when(exhibitionRepository.findById(exhibition.getId()))
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibition.getId()))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionArtistMapRepository
                 .existsByExhibitionIdAndArtistIdAndStatus(

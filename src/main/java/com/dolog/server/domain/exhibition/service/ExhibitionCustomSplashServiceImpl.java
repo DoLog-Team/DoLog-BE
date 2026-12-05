@@ -27,7 +27,7 @@ public class ExhibitionCustomSplashServiceImpl implements ExhibitionCustomSplash
 
     @Override
     public ExhibitionCustomSplashResponse upsertCustomSplash(UUID exhibitionId, String splashImg) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         checkPlanSupport(exhibition);

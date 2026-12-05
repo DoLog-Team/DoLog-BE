@@ -10,6 +10,7 @@ import lombok.*;
 
 import java.util.UUID;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -45,6 +46,33 @@ public class Exhibition extends BaseEntity {
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void softDelete(LocalDateTime at) {
+        Objects.requireNonNull(at, "삭제 시각은 필수입니다.");
+
+        // 중복 호출되어도 최초 삭제 시각을 유지한다.
+        if (isDeleted()) {
+            return;
+        }
+
+        this.deletedAt = at;
+        this.isPublic = false;
+    }
+
+    public void requireNotDeleted() {
+        if (isDeleted()) {
+            throw new ExhibitionException(
+                    ExhibitionErrorCode.EXHIBITION_NOT_FOUND
+            );
+        }
+    }
 
     public void reissueEntryCode(String code, LocalDateTime codeExpiresAt) {
         this.entryCode = code;

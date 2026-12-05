@@ -31,7 +31,7 @@ public class ArtworkOrderServiceImpl implements ArtworkOrderService {
     @Transactional
     public void reorderArtworkIndices(UUID exhibitionId, UUID accountId, boolean isDologAdmin) {
         // 두록 어드민은 모든 전시, 전시 어드민은 본인 전시만 (작품 그룹 API 와 같은 규칙)
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
         if (!isDologAdmin && !exhibition.getAccount().getId().equals(accountId)) {
             throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_OWNER);

@@ -50,7 +50,7 @@ class ArtworkExhibitionServiceImplTest {
     void uncategorizedArtworksAreReturnedWithNullCategoryName() {
         UUID exhibitionId = UUID.randomUUID();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).isPublic(true).build();
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionGuideMapRepository.findByExhibitionIdOrderByOrderIndexAscCreatedAtAsc(exhibitionId))
                 .thenReturn(List.of());
         when(artworkRepository.findArtworksForList(eq(exhibitionId), any(), any()))
@@ -83,7 +83,7 @@ class ArtworkExhibitionServiceImplTest {
         Artwork a = Artwork.builder().id(UUID.randomUUID()).title("t").category("회화").exhibitionZone(zone).build();
         ReflectionTestUtils.setField(a, "artworkArtistMaps", new ArrayList<>());
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionGuideMapRepository.findByExhibitionIdOrderByOrderIndexAscCreatedAtAsc(exhibitionId))
                 .thenReturn(List.of());
         when(artworkRepository.findArtworksForList(eq(exhibitionId), any(), any())).thenReturn(List.of(a));

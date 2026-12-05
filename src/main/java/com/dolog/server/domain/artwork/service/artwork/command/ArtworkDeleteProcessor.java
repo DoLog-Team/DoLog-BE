@@ -32,6 +32,7 @@ public class ArtworkDeleteProcessor {
 
         Artist artist = artworkValidator.getLoginArtist(accountId);
         Artwork artwork = artworkValidator.getOwnedArtwork(artworkId, artist);
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         // 작품과 작가·BTS 연결은 보관 기간 동안 숨겨 두고, 좋아요는 바로 지운다.
         LocalDateTime now = LocalDateTime.now();

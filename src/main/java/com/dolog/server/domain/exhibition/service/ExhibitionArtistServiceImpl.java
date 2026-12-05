@@ -67,7 +67,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
         Account actor = accountRepository.findById(accountId)
                 .orElseThrow(JwtInvalidException::new);
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         requireCanManageArtists(actor, exhibition);
@@ -128,7 +128,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
         Account actor = accountRepository.findById(accountId)
                 .orElseThrow(JwtInvalidException::new);
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));
@@ -136,7 +136,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
         requireCanManageArtists(actor, exhibition);
 
         // 권한을 확인한 요청만 같은 전시의 작가 변경 작업을 직렬화한다.
-        return exhibitionRepository.findByIdForUpdate(exhibitionId)
+        return exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));
@@ -150,7 +150,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
             String sort
     ) {
 
-        if (!exhibitionRepository.existsById(exhibitionId)) {
+        if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
             throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
         }
 
@@ -220,7 +220,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
         }
 
         // 같은 전시의 제외·나가기 요청을 직렬화하여 공동 작품이 남는 경쟁 상태를 막는다.
-        exhibitionRepository.findByIdForUpdate(exhibitionId)
+        exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_ARTIST_NOT_JOINED
                 ));
@@ -393,7 +393,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
                 .orElseThrow(JwtInvalidException::new);
 
         // 관리 대상 전시가 실제로 존재하는지 확인
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));
@@ -511,6 +511,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
 
         List<ExhibitionMyItemResponse> exhibitions = exhibitionArtistMapRepository
                 .findAllByArtistIdAndStatusIn(artist.getId(), statuses).stream()
+                .filter(map -> !map.getExhibition().isDeleted())
                 .sorted(Comparator.comparing(ExhibitionArtistMap::getCreatedAt).reversed())
                 .map(map -> ExhibitionMyItemResponse.from(map, resolveExhibitionName(map.getExhibition())))
                 .toList();
@@ -641,7 +642,7 @@ public class ExhibitionArtistServiceImpl implements ExhibitionArtistService{
         String joinCode = normalizeJoinCode(rawCode);
 
         Exhibition exhibition =
-                exhibitionRepository.findByArtistJoinCode(joinCode)
+                exhibitionRepository.findByArtistJoinCodeAndDeletedAtIsNull(joinCode)
                         .orElseThrow(() -> new ExhibitionException(
                                 ExhibitionErrorCode.ARTIST_JOIN_CODE_INVALID
                         ));

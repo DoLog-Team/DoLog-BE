@@ -86,6 +86,7 @@ public interface ExhibitionArtistMapRepository extends JpaRepository<ExhibitionA
             WHERE m.artist.id = :artistId
               AND m.status =
                   com.dolog.server.domain.exhibition.entity.enums.ExhibitionArtistStatus.JOINED
+              AND e.deletedAt IS NULL
               AND e.isPublic = true
             ORDER BY d.startDate DESC, e.id DESC
             """)
@@ -172,7 +173,8 @@ public interface ExhibitionArtistMapRepository extends JpaRepository<ExhibitionA
             JOIN m.artist a
             LEFT JOIN a.profile p
             LEFT JOIN a.account acc
-            WHERE m.status = :status
+            WHERE m.exhibition.deletedAt IS NULL
+              AND m.status = :status
               AND (:exhibitionId IS NULL OR m.exhibition.id = :exhibitionId)
               AND (
                   :search IS NULL
@@ -188,7 +190,8 @@ public interface ExhibitionArtistMapRepository extends JpaRepository<ExhibitionA
             JOIN m.artist a
             LEFT JOIN a.profile p
             LEFT JOIN a.account acc
-            WHERE m.status = :status
+            WHERE m.exhibition.deletedAt IS NULL
+              AND m.status = :status
               AND (:exhibitionId IS NULL OR m.exhibition.id = :exhibitionId)
               AND (
                   :search IS NULL

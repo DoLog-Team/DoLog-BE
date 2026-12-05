@@ -53,6 +53,7 @@ public class ArtworkUpdateProcessor {
 
         Artist artist = artworkValidator.getLoginArtist(accountId);
         Artwork artwork = artworkValidator.getOwnedArtwork(artworkId, artist);
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         applyInfo(artwork, request);
 
@@ -104,6 +105,8 @@ public class ArtworkUpdateProcessor {
         Artwork artwork = artworkRepository.findById(artworkId)
                 .filter(found -> found.getExhibition() != null && found.getExhibition().getId().equals(exhibitionId))
                 .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTWORK_NOT_FOUND));
+
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         boolean zoneChanged = applyZoneAndOrder(artwork, exhibitionId, request);
 

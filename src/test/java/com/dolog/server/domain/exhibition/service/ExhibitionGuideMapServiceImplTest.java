@@ -53,7 +53,7 @@ class ExhibitionGuideMapServiceImplTest {
     @Test
     @DisplayName("등록하면 해당 전시의 마지막 번호 + 1이 부여된다")
     void createAssignsNextOrder() throws Exception {
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(guideMapRepository.findMaxOrderIndexByExhibitionId(exhibitionId)).thenReturn(3);
         when(fileService.uploadFile(any(), any())).thenReturn("url");
 
@@ -71,7 +71,7 @@ class ExhibitionGuideMapServiceImplTest {
     void reorderApplies() throws Exception {
         ExhibitionGuideMap a = map(exhibition, 1);
         ExhibitionGuideMap b = map(exhibition, 2);
-        when(exhibitionRepository.existsById(exhibitionId)).thenReturn(true);
+        when(exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(true);
         when(guideMapRepository.findAllById(any())).thenReturn(List.of(a, b));
 
         service.reorderGuideMaps(exhibitionId, List.of(req(a.getId(), 2), req(b.getId(), 1)));
@@ -85,7 +85,7 @@ class ExhibitionGuideMapServiceImplTest {
     void reorderRejectsOtherExhibition() throws Exception {
         ExhibitionGuideMap mine = map(exhibition, 1);
         ExhibitionGuideMap other = map(Exhibition.builder().id(UUID.randomUUID()).build(), 1);
-        when(exhibitionRepository.existsById(exhibitionId)).thenReturn(true);
+        when(exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(true);
         when(guideMapRepository.findAllById(any())).thenReturn(List.of(mine, other));
 
         ExhibitionException e = assertThrows(ExhibitionException.class, () ->
@@ -100,7 +100,7 @@ class ExhibitionGuideMapServiceImplTest {
     @DisplayName("순서 변경: 존재하지 않는 id, 중복 id, 잘못된 order, 빈 목록은 400이다")
     void reorderRejectsInvalidInput() throws Exception {
         UUID missing = UUID.randomUUID();
-        when(exhibitionRepository.existsById(exhibitionId)).thenReturn(true);
+        when(exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(true);
         when(guideMapRepository.findAllById(any())).thenReturn(List.of());
 
         assertThrows(ExhibitionException.class, () ->

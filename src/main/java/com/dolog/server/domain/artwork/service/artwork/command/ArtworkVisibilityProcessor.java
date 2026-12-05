@@ -51,6 +51,7 @@ public class ArtworkVisibilityProcessor {
 
         Artist artist = artworkValidator.getLoginArtist(accountId);
         Artwork artwork = artworkValidator.getOwnedArtwork(artworkId, artist);
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         if (visibility == ArtworkVisibilityOption.EXHIBITION_ONLY && artwork.getExhibition() == null) {
             throw new ArtworkException(ArtworkErrorCode.ARTWORK_NOT_SUBMITTED);
@@ -105,6 +106,8 @@ public class ArtworkVisibilityProcessor {
             throw new ArtworkException(ArtworkErrorCode.ARTWORK_NOT_SUBMITTED);
         }
 
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
+
         if (!artwork.getExhibition().getAccount().getId().equals(accountId)) {
             throw new ArtworkException(ArtworkErrorCode.NOT_EXHIBITION_OWNER);
         }
@@ -125,7 +128,7 @@ public class ArtworkVisibilityProcessor {
             boolean hidden
     ) {
 
-        artworkValidator.getOwnedExhibition(accountId, exhibitionId);
+        artworkValidator.getOwnedExhibitionForUpdate(accountId, exhibitionId);
         List<Artwork> artworks = artworkValidator.getArtworksInExhibition(exhibitionId, artworkIds);
 
         List<Artwork> changed = artworks.stream()

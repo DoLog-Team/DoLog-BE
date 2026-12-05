@@ -100,6 +100,12 @@ class ExhibitionServiceImplTest {
     @Mock
     private com.dolog.server.domain.exhibition.support.ExhibitionPublicityNotifier exhibitionPublicityNotifier;
 
+    @Mock
+    private com.dolog.server.domain.plan.service.ExhibitionSubscriptionTerminationService subscriptionTerminationService;
+
+    @Mock
+    private com.dolog.server.domain.bts.service.ExhibitionBtsDeletionService exhibitionBtsDeletionService;
+
     @InjectMocks
     private ExhibitionServiceImpl service;
 
@@ -130,7 +136,7 @@ class ExhibitionServiceImplTest {
                 .artistJoinCode("2345ABCD")
                 .build();
 
-        when(exhibitionRepository.findByIdForUpdate(exhibitionId))
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId))
                 .thenReturn(Optional.of(exhibition));
         when(exhibitionRepository.existsByEntryCodeOrArtistJoinCode(
                 anyString(),
@@ -177,7 +183,7 @@ class ExhibitionServiceImplTest {
         Account owner = Account.builder().id(accountId).build();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).account(owner).build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(subscriptionRepository.findFirstByExhibitionIdAndStatusInOrderByCreatedAtDesc(eq(exhibitionId), any()))
                 .thenReturn(Optional.empty());
@@ -209,7 +215,7 @@ class ExhibitionServiceImplTest {
         Account owner = Account.builder().id(accountId).build();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).account(owner).slug("dev-test-03").build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(subscriptionRepository.findFirstByExhibitionIdAndStatusInOrderByCreatedAtDesc(eq(exhibitionId), any()))
                 .thenReturn(Optional.empty());
@@ -229,7 +235,7 @@ class ExhibitionServiceImplTest {
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).slug("dev-test-03").build();
         ExhibitionDetail detail = ExhibitionDetail.builder().exhibition(exhibition).title("전시").build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.of(detail));
         when(siteUrlProvider.exhibitionUrl("dev-test-03")).thenReturn("https://dolog.kr/dev-test-03");
 
@@ -244,7 +250,7 @@ class ExhibitionServiceImplTest {
         Account owner = Account.builder().id(accountId).build();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).account(owner).build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(exhibitionMapRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(hostRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
@@ -267,7 +273,7 @@ class ExhibitionServiceImplTest {
         Account owner = Account.builder().id(accountId).build();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).account(owner).build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(exhibitionMapRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(hostRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
@@ -288,7 +294,7 @@ class ExhibitionServiceImplTest {
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).publishedAt(LocalDateTime.now().minusDays(1)).build();
         LocalDateTime pastExpiresAt = LocalDateTime.now().minusHours(1);
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
 
         service.extendExpiresAt(exhibitionId, pastExpiresAt);
 
@@ -301,7 +307,7 @@ class ExhibitionServiceImplTest {
         UUID exhibitionId = UUID.randomUUID();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
 
         ExhibitionException exception = assertThrows(
                 ExhibitionException.class,
@@ -312,7 +318,7 @@ class ExhibitionServiceImplTest {
     }
 
     @Test
-    @DisplayName("전시를 삭제하면 소속 작품은 FK 위반 없이 비공개(DRAFT)로 내려가고 작가에게 알림이 간다")
+    @DisplayName("전시 소프트 삭제는 구독·BTS 처리를 호출하고 작품 비공개와 기존 작가 알림을 유지한다")
     void deletingExhibitionDraftsArtworksAndNotifiesArtists() {
         UUID exhibitionId = UUID.randomUUID();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).slug("diag-exhibition").build();
@@ -324,7 +330,7 @@ class ExhibitionServiceImplTest {
         artwork.updateExhibitionOnly(true);
         artwork.getArtworkArtistMaps().add(ArtworkArtistMap.builder().artwork(artwork).artist(artist).build());
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
         when(artworkRepository.findByExhibitionId(exhibitionId)).thenReturn(java.util.List.of(artwork));
         when(exhibitionDetailRepository.findByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
 
@@ -334,7 +340,12 @@ class ExhibitionServiceImplTest {
         assertFalse(artwork.isExhibitionOnly());
         assertEquals(ArtworkStatus.DRAFT, artwork.getStatus());
         verify(notificationService).send(eq(artistAccount), eq(NotificationType.ARTWORK_EXHIBITION_DELETED), any(), eq(exhibitionId));
-        verify(exhibitionRepository).delete(exhibition);
+        assertTrue(exhibition.isDeleted());
+        assertFalse(exhibition.isPublic());
+        assertEquals(exhibition.getDeletedAt(), exhibition.getExpiresAt());
+        verify(subscriptionTerminationService).terminateForExhibitionDeletion(exhibition, exhibition.getDeletedAt());
+        verify(exhibitionBtsDeletionService).softDeleteByExhibitionId(exhibitionId, exhibition.getDeletedAt());
+        org.mockito.Mockito.verify(exhibitionRepository, org.mockito.Mockito.never()).delete(any());
     }
 
     @Test
@@ -343,7 +354,7 @@ class ExhibitionServiceImplTest {
         UUID exhibitionId = UUID.randomUUID();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).isPublic(true).slug("diag").build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
 
         ExhibitionUpdateRequest request = new ExhibitionUpdateRequest();
         ReflectionTestUtils.setField(request, "isPublic", false);
@@ -360,7 +371,7 @@ class ExhibitionServiceImplTest {
         UUID exhibitionId = UUID.randomUUID();
         Exhibition exhibition = Exhibition.builder().id(exhibitionId).isPublic(true).slug("diag2").build();
 
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibition));
+        when(exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)).thenReturn(Optional.of(exhibition));
 
         ExhibitionUpdateRequest request = new ExhibitionUpdateRequest();
         ReflectionTestUtils.setField(request, "isPublic", true);

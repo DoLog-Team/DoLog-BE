@@ -40,7 +40,7 @@ public class AccountServiceImpl implements AccountService {
         UUID artistId = account.getRole() == Role.ARTIST_ADMIN
                 ? artistRepository.findByAccountId(accountId).map(artist -> artist.getId()).orElse(null) : null;
         UUID exhibitionId = account.getRole() == Role.EXHIBITION_ADMIN
-                ? exhibitionRepository.findByAccountId(accountId).map(exhibition -> exhibition.getId()).orElse(null) : null;
+                ? exhibitionRepository.findByAccountIdAndDeletedAtIsNull(accountId).map(exhibition -> exhibition.getId()).orElse(null) : null;
         return new MyAccountResponse(account.getId(), account.getEmail(), account.getRole(),
                 account.getAccountStatus(), exhibitionId, artistId);
     }
