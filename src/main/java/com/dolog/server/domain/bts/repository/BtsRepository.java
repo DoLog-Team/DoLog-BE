@@ -2,9 +2,11 @@ package com.dolog.server.domain.bts.repository;
 
 import com.dolog.server.domain.bts.entity.Bts;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,5 +40,16 @@ public interface BtsRepository extends JpaRepository<Bts, UUID> {
     @org.springframework.data.jpa.repository.Query("update Bts e set e.deletedAt = :at, e.updatedAt = :at where e.artistProfile.id in (select p.id from ArtistProfile p where p.artist.id = :id) and e.deletedAt is null")
     void hideByArtistId(@org.springframework.data.repository.query.Param("id") java.util.UUID id,
             @org.springframework.data.repository.query.Param("at") java.time.LocalDateTime at);
+
+    // 전시 삭제 전용. 이미 삭제된 BTS의 보관 시작 시각은 유지한다.
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE bts
+            SET deleted_at = :deletedAt, updated_at = :deletedAt
+            WHERE exhibition_id = :exhibitionId
+              AND deleted_at IS NULL
+            """, nativeQuery = true)
+    int hideByExhibitionId(@Param("exhibitionId") UUID exhibitionId,
+                           @Param("deletedAt") LocalDateTime deletedAt);
 
 }
