@@ -61,7 +61,7 @@ class ExhibitionZoneServiceImplTest {
     void createZoneAutoAssignsOrderIdWhenOmitted() {
         UUID exhibitionId = UUID.randomUUID();
         UUID ownerId = UUID.randomUUID();
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
         when(exhibitionZoneRepository.findMaxOrderIdByExhibitionId(exhibitionId)).thenReturn(Optional.of(3));
         when(exhibitionZoneRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -77,7 +77,7 @@ class ExhibitionZoneServiceImplTest {
     void createZoneAutoAssignsFirstOrderIdWhenNoExistingZones() {
         UUID exhibitionId = UUID.randomUUID();
         UUID ownerId = UUID.randomUUID();
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
         when(exhibitionZoneRepository.findMaxOrderIdByExhibitionId(exhibitionId)).thenReturn(Optional.empty());
         when(exhibitionZoneRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -93,7 +93,7 @@ class ExhibitionZoneServiceImplTest {
     void createZoneKeepsExplicitOrderId() {
         UUID exhibitionId = UUID.randomUUID();
         UUID ownerId = UUID.randomUUID();
-        when(exhibitionRepository.findById(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
+        when(exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)).thenReturn(Optional.of(exhibitionOwnedBy(exhibitionId, ownerId)));
         when(exhibitionZoneRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.createZone(exhibitionId, ownerId, false, requestWithOrderId(5));

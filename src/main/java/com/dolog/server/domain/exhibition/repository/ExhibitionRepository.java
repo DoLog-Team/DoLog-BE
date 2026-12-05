@@ -24,8 +24,13 @@ public interface ExhibitionRepository extends JpaRepository<Exhibition, UUID> {
     @Query("select e from Exhibition e where e.id = :id")
     Optional<Exhibition> findByIdForUpdate(@Param("id") UUID id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Exhibition e where e.id = :id and e.deletedAt is null")
+    Optional<Exhibition> findNotDeletedByIdForUpdate(@Param("id") UUID id);
+
     @Query("SELECT e FROM Exhibition e LEFT JOIN FETCH e.exhibitionDetail d " +
-            "WHERE (:isPublic IS NULL OR e.isPublic = :isPublic) " +
+            "WHERE e.deletedAt IS NULL " +
+            "AND (:isPublic IS NULL OR e.isPublic = :isPublic) " +
             "AND (:univName IS NULL OR e.univName = :univName) " +
             "AND (:exhibitionType IS NULL OR e.exhibitionType = :exhibitionType) " +
             "AND (:search IS NULL OR d.title LIKE CONCAT('%', :search, '%')) " +
@@ -40,7 +45,8 @@ public interface ExhibitionRepository extends JpaRepository<Exhibition, UUID> {
     @Query("""
             SELECT e FROM Exhibition e
             JOIN FETCH e.exhibitionDetail d
-            WHERE e.isPublic = true
+            WHERE e.deletedAt IS NULL
+              AND e.isPublic = true
               AND d.endDate >= :today
         """)
     List<Exhibition> findDefaultExhibitions(
@@ -51,7 +57,8 @@ public interface ExhibitionRepository extends JpaRepository<Exhibition, UUID> {
     @Query("""
             SELECT e FROM Exhibition e
             JOIN FETCH e.exhibitionDetail d
-            WHERE e.isPublic = true
+            WHERE e.deletedAt IS NULL
+              AND e.isPublic = true
               AND d.endDate < :today
             ORDER BY d.endDate DESC
         """)
@@ -67,11 +74,25 @@ public interface ExhibitionRepository extends JpaRepository<Exhibition, UUID> {
     @Query("""
             SELECT e FROM Exhibition e
             JOIN FETCH e.exhibitionDetail d
-            WHERE e.isPublic = true
+            WHERE e.deletedAt IS NULL
+              AND e.isPublic = true
               AND d.startDate <= :today
               AND d.endDate >= :today
             ORDER BY d.startDate DESC
         """)
     List<Exhibition> findLatestExhibitions(@Param("today") LocalDate today);
 
+    Optional<Exhibition> findByIdAndDeletedAtIsNull(UUID id);
+
+    boolean existsByIdAndDeletedAtIsNull(UUID id);
+
+    Optional<Exhibition> findBySlugAndDeletedAtIsNull(String slug);
+
+    Optional<Exhibition> findByEntryCodeAndDeletedAtIsNull(String entryCode);
+
+    Optional<Exhibition> findByArtistJoinCodeAndDeletedAtIsNull(
+            String artistJoinCode
+    );
+
+    Optional<Exhibition> findByAccountIdAndDeletedAtIsNull(UUID accountId);
 }

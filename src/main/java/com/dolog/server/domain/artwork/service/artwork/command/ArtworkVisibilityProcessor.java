@@ -105,6 +105,8 @@ public class ArtworkVisibilityProcessor {
             throw new ArtworkException(ArtworkErrorCode.ARTWORK_NOT_SUBMITTED);
         }
 
+        artwork.getExhibition().requireNotDeleted();
+
         if (!artwork.getExhibition().getAccount().getId().equals(accountId)) {
             throw new ArtworkException(ArtworkErrorCode.NOT_EXHIBITION_OWNER);
         }

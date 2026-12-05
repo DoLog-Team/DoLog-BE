@@ -57,7 +57,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionZoneListResponse getZones(UUID exhibitionId) {
-        exhibitionRepository.findById(exhibitionId)
+        exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         // orderId 순
@@ -68,6 +68,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
 
     // 두록 어드민은 모든 전시를, 전시 어드민은 본인 전시만 다룰 수 있다
     private void requireOwnerUnlessDologAdmin(Exhibition exhibition, UUID accountId, boolean isDologAdmin) {
+        exhibition.requireNotDeleted();
         if (isDologAdmin) {
             return;
         }
@@ -79,7 +80,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
     // 작품 그룹 일괄 저장: 요청 목록으로 전체를 교체한다
     @Override
     public ExhibitionZoneListResponse saveZones(UUID exhibitionId, UUID accountId, ExhibitionZoneBulkSaveRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
@@ -133,7 +134,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
 
     @Override
     public ExhibitionZoneCreateResponse createZone(UUID exhibitionId, UUID accountId, boolean isDologAdmin, ExhibitionZoneCreateRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
         requireOwnerUnlessDologAdmin(exhibition, accountId, isDologAdmin);
 
@@ -184,6 +185,7 @@ public class ExhibitionZoneServiceImpl implements ExhibitionZoneService {
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.ZONE_NOT_FOUND));
 
         Exhibition exhibition = zone.getExhibition();
+        exhibition.requireNotDeleted();
         if (!isDologAdmin && !exhibition.getAccount().getId().equals(accountId)) {
             throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_OWNER);
         }

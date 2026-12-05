@@ -40,7 +40,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
     @Override
     @Transactional(readOnly = true)
     public PartnerListResponse getPartners(UUID exhibitionId, String sort) {
-        exhibitionRepository.findById(exhibitionId)
+        exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         List<Partner> partners = partnerRepository.findByExhibitionIdOrderByOrderAscCreatedAtAsc(exhibitionId);
@@ -55,7 +55,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
 
     @Override
     public PartnerPartResponse createPart(UUID exhibitionId, PartnerPartCreateRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         Partner partner = Partner.builder()
@@ -73,6 +73,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
     public PartnerPartResponse updatePart(UUID partId, PartnerPartUpdateRequest request) {
         Partner partner = partnerRepository.findById(partId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_NOT_FOUND));
+        partner.getExhibition().requireNotDeleted();
 
         partner.update(request.getPartName(), request.getOrder());
 
@@ -83,6 +84,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
     public void deletePart(UUID partId) {
         Partner partner = partnerRepository.findById(partId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_NOT_FOUND));
+        partner.getExhibition().requireNotDeleted();
 
         partnerMemberRepository.deleteByPartnerId(partId);
         partnerRepository.delete(partner);
@@ -93,6 +95,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
 
         Partner partner = partnerRepository.findById(partId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_NOT_FOUND));
+        partner.getExhibition().requireNotDeleted();
 
         String imageUrl = null;
 
@@ -128,6 +131,7 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
 
         PartnerMember member = partnerMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_MEMBER_NOT_FOUND));
+        member.getPartner().getExhibition().requireNotDeleted();
 
         String imageUrl = member.getImageUrl();
 
@@ -159,14 +163,16 @@ public class ExhibitionPartnerServiceImpl implements ExhibitionPartnerService {
     public void deleteMember(UUID memberId) {
         PartnerMember member = partnerMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_MEMBER_NOT_FOUND));
+        member.getPartner().getExhibition().requireNotDeleted();
 
         partnerMemberRepository.delete(member);
     }
 
     @Override
     public void reorderMembers(UUID partId, List<PartnerMemberReorderRequest> requests) {
-        partnerRepository.findById(partId)
+        Partner partner = partnerRepository.findById(partId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.PARTNER_NOT_FOUND));
+        partner.getExhibition().requireNotDeleted();
 
         List<UUID> memberIds = requests.stream()
                 .map(PartnerMemberReorderRequest::getMemberId)

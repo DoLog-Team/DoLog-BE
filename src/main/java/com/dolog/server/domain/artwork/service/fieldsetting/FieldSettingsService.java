@@ -47,7 +47,7 @@ public class FieldSettingsService {
     @Transactional(readOnly = true)
     public FieldSettingsResponse get(UUID accountId, UUID exhibitionId) {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
@@ -182,7 +182,7 @@ public class FieldSettingsService {
 
     private Exhibition getOwnedExhibition(UUID accountId, UUID exhibitionId) {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {

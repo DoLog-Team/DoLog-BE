@@ -27,7 +27,7 @@ public class ExhibitionMapServiceImpl implements ExhibitionMapService {
     // 전시 장소 정보 등록
     @Override
     public ExhibitionMapCreateResponse createExhibitionMap(UUID exhibitionId, ExhibitionMapCreateRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (exhibitionMapRepository.existsByExhibitionId(exhibitionId)) {
@@ -56,11 +56,12 @@ public class ExhibitionMapServiceImpl implements ExhibitionMapService {
     public ExhibitionMapUpdateResponse updateExhibitionMap(UUID exhibitionId, ExhibitionMapUpdateRequest request) {
         ExhibitionMap exhibitionMap = exhibitionMapRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> {
-                    if (!exhibitionRepository.existsById(exhibitionId)) {
+                    if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
                         return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
                     }
                     return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_MAP_NOT_FOUND);
                 });
+        exhibitionMap.getExhibition().requireNotDeleted();
 
         exhibitionMap.update(
                 request.getAddress(),
@@ -80,11 +81,12 @@ public class ExhibitionMapServiceImpl implements ExhibitionMapService {
     public void deleteExhibitionMap(UUID exhibitionId) {
         ExhibitionMap exhibitionMap = exhibitionMapRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> {
-                    if (!exhibitionRepository.existsById(exhibitionId)) {
+                    if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
                         return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
                     }
                     return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_MAP_NOT_FOUND);
                 });
+        exhibitionMap.getExhibition().requireNotDeleted();
 
         exhibitionMapRepository.delete(exhibitionMap);
     }

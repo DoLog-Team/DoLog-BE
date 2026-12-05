@@ -33,7 +33,7 @@ public class JwtUserDetailsService {
     public void requireAvailable(Account account) {
         account.requireActive();
         if (account.getRole() == Role.EXHIBITION_ADMIN) {
-            exhibitionRepository.findByAccountId(account.getId())
+            exhibitionRepository.findByAccountIdAndDeletedAtIsNull(account.getId())
                     .orElseThrow(JwtInvalidException::new).requireAvailable();
         }
     }

@@ -105,6 +105,8 @@ public class ArtworkUpdateProcessor {
                 .filter(found -> found.getExhibition() != null && found.getExhibition().getId().equals(exhibitionId))
                 .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTWORK_NOT_FOUND));
 
+        artwork.getExhibition().requireNotDeleted();
+
         boolean zoneChanged = applyZoneAndOrder(artwork, exhibitionId, request);
 
         applyInfo(artwork, request);

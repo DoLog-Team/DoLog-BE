@@ -32,7 +32,7 @@ public class ArtworkExhibitionServiceImpl implements ArtworkExhibitionService {
     @Override
     public ExhibitionArtworkListResponse getExhibitionArtworkList(UUID exhibitionId, String zone, String category, String search) {
         // 1. 전시회 존재 여부 확인. 게시 전 전시는 전시 상세 조회와 같이 403
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
         if (!exhibition.isPublic()) {
             throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_PUBLIC);

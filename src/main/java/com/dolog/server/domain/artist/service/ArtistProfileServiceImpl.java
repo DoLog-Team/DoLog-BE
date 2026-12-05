@@ -81,7 +81,7 @@ public class ArtistProfileServiceImpl implements ArtistProfileService {
         UUID artistId = request.getArtistId();
 
         // 1. 전시 및 작가 존재 확인
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));
@@ -200,7 +200,7 @@ public class ArtistProfileServiceImpl implements ArtistProfileService {
     ) {
         Account actor = accountRepository.findById(accountId)
                 .orElseThrow(JwtInvalidException::new);
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));
@@ -245,7 +245,7 @@ public class ArtistProfileServiceImpl implements ArtistProfileService {
     ) {
         ArtistProfile profile = profileRepository.findById(profileId)
                 .orElseThrow(ArtistProfileNotFoundException::new);
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(
                         ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                 ));

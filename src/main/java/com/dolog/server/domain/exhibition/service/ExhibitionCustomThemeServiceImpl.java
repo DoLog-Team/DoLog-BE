@@ -26,7 +26,7 @@ public class ExhibitionCustomThemeServiceImpl implements ExhibitionCustomThemeSe
 
     @Override
     public ExhibitionCustomThemeResponse upsertCustomTheme(UUID exhibitionId, ExhibitionCustomThemeRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         Optional<ExhibitionCustomTheme> existing = exhibitionCustomThemeRepository.findByExhibitionId(exhibitionId);

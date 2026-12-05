@@ -61,16 +61,18 @@ public class ArtworkValidator {
             UUID exhibitionId
     ) {
 
-        return exhibitionZoneRepository
+        ExhibitionZone zone = exhibitionZoneRepository
                 .findByIdAndExhibitionId(zoneId, exhibitionId)
                 .orElseThrow(() ->
                         new ArtworkException(ArtworkErrorCode.INVALID_EXHIBITION_ZONE));
+        zone.getExhibition().requireNotDeleted();
+        return zone;
     }
 
     // 전시 어드민 본인 전시인지 확인한다
     public Exhibition getOwnedExhibition(UUID accountId, UUID exhibitionId) {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {

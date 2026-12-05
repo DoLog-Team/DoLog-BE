@@ -38,7 +38,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
     @Transactional
     @Override
     public ExhibitionHostResponse upsertExhibitionHost(UUID exhibitionId, ExhibitionHostUpsertRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         Host host = hostRepository.findByExhibitionId(exhibitionId)
@@ -97,6 +97,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
         // 1. Host 조회
         Host host = hostRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.HOST_NOT_FOUND));
+        host.getExhibition().requireNotDeleted();
 
         // 2. SNS 조회
         List<HostSnsResponse> snsList = hostSnsRepository.findByHostId(host.getId())
@@ -114,6 +115,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
     public HostSnsResponse addHostSns(UUID exhibitionId, HostSnsRequest request) {
         Host host = hostRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.HOST_NOT_FOUND));
+        host.getExhibition().requireNotDeleted();
 
         HostSns sns = HostSns.builder()
                 .host(host)
@@ -131,6 +133,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
         // 1. Host를 먼저 찾고
         Host host = hostRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.HOST_NOT_FOUND));
+        host.getExhibition().requireNotDeleted();
 
         // 2. 해당 Host의 SNS들을 조회
         return hostSnsRepository.findByHostId(host.getId()).stream()
@@ -145,6 +148,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
         // 1. 수정할 SNS 항목 찾기
         HostSns sns = hostSnsRepository.findById(snsId)
                 .orElseThrow(() -> new RuntimeException("해당 SNS를 찾을 수 없습니다."));
+        sns.getHost().getExhibition().requireNotDeleted();
 
         // 2. 정보 업데이트
         sns.update(request.getPlatformName(), request.getUrl());
@@ -162,6 +166,7 @@ public class ExhibitionHostServiceImpl implements ExhibitionHostService {
     public List<HostSnsResponse> deleteHostSns(UUID snsId) {
         HostSns sns = hostSnsRepository.findById(snsId)
                 .orElseThrow(() -> new RuntimeException("해당 SNS를 찾을 수 없습니다."));
+        sns.getHost().getExhibition().requireNotDeleted();
 
         hostSnsRepository.delete(sns);
 

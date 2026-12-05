@@ -40,7 +40,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
             ExhibitionGuideMapCreateRequest request
     ) {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() ->
                         new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
@@ -52,6 +52,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
             zone = exhibitionZoneRepository.findById(request.getZoneId())
                     .orElseThrow(() ->
                             new ExhibitionException(ExhibitionErrorCode.ZONE_NOT_FOUND));
+            zone.getExhibition().requireNotDeleted();
         }
 
         try {
@@ -84,6 +85,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
         // 1. 기존 가이드맵 조회
         ExhibitionGuideMap guideMap = exhibitionGuideMapRepository.findById(guideMapId)
                 .orElseThrow(() -> new RuntimeException("가이드맵을 찾을 수 없습니다.")); // 프로젝트 예외 클래스로 변경 가능
+        guideMap.getExhibition().requireNotDeleted();
 
         // 2. 이미지 처리 로직
         String newImageUrl = guideMap.getImageUrl(); // 기본값은 기존 이미지 유지
@@ -104,6 +106,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
         if (request.getZoneId() != null) {
             zone = exhibitionZoneRepository.findById(request.getZoneId())
                     .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.ZONE_NOT_FOUND));
+            zone.getExhibition().requireNotDeleted();
         }
 
         // 4. 엔티티 정보 업데이트
@@ -123,6 +126,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
         // 1. 기존 가이드맵 조회
         ExhibitionGuideMap guideMap = exhibitionGuideMapRepository.findById(guideMapId)
                 .orElseThrow(() -> new RuntimeException("가이드맵을 찾을 수 없습니다."));
+        guideMap.getExhibition().requireNotDeleted();
 
         // 2. 스토리지 파일 선 삭제
         if (guideMap.getImageUrl() != null) {
@@ -147,7 +151,7 @@ public class ExhibitionGuideMapServiceImpl implements ExhibitionGuideMapService 
      */
     @Override
     public void reorderGuideMaps(UUID exhibitionId, List<GuideMapReorderRequest> requests) {
-        if (!exhibitionRepository.existsById(exhibitionId)) {
+        if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
             throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
         }
         if (requests == null || requests.isEmpty()) {

@@ -187,7 +187,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionIntegratedResponse getExhibitionDetails(UUID exhibitionId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.isPublic()) {
@@ -208,11 +208,12 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     public ExhibitionFooterResponse getFooterInfo(UUID exhibitionId) {
         ExhibitionDetail detail = exhibitionDetailRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> {
-                    if (!exhibitionRepository.existsById(exhibitionId)) {
+                    if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
                         return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
                     }
                     return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_DETAIL_NOT_FOUND);
                 });
+        detail.getExhibition().requireNotDeleted();
 
         ExhibitionMap map = exhibitionMapRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_MAP_NOT_FOUND));
@@ -226,11 +227,12 @@ public class ExhibitionServiceImpl implements ExhibitionService {
         ExhibitionCustomTheme theme = exhibitionCustomThemeRepository.findByExhibitionId(exhibitionId)
                 .orElseThrow(() -> {
                     // 테마 미존재 시 전시회 존재 여부로 에러 구분
-                    if (!exhibitionRepository.existsById(exhibitionId)) {
+                    if (!exhibitionRepository.existsByIdAndDeletedAtIsNull(exhibitionId)) {
                         return new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND);
                     }
                     return new ExhibitionException(ExhibitionErrorCode.CUSTOM_THEME_NOT_FOUND);
                 });
+        theme.getExhibition().requireNotDeleted();
 
         ExhibitionDetail detail = exhibitionDetailRepository.findByExhibitionId(exhibitionId)
                 .orElse(null);
@@ -244,7 +246,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionMetaResponse getExhibitionMeta(UUID exhibitionId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         ExhibitionDetail detail = exhibitionDetailRepository.findByExhibitionId(exhibition.getId())
@@ -260,7 +262,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
             ExhibitionMetaUpdateRequest request
     ) throws IOException {
 
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         ExhibitionDetail detail = exhibitionDetailRepository.findByExhibitionId(exhibitionId)
@@ -291,7 +293,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionResolveResponse resolveSlug(String slug) {
-        Exhibition exhibition = exhibitionRepository.findBySlug(slug)
+        Exhibition exhibition = exhibitionRepository.findBySlugAndDeletedAtIsNull(slug)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_SLUG_NOT_FOUND));
         return ExhibitionResolveResponse.of(exhibition.getId());
     }
@@ -349,7 +351,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
         if (expiresAt != null && !expiresAt.isAfter(LocalDateTime.now())) {
             throw new ExhibitionException(ExhibitionErrorCode.ENTRY_CODE_EXPIRY_INVALID);
         }
-        Exhibition exhibition = exhibitionRepository.findByIdForUpdate(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
         exhibition.reissueEntryCode(generateCode(), expiresAt);
         return new EntryCodeResponse(exhibition.getEntryCode(), exhibition.getEntryCodeExpiresAt());
@@ -358,14 +360,14 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionCodesResponse getCodes(UUID exhibitionId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
         return ExhibitionCodesResponse.from(exhibition);
     }
 
     @Override
     public ExhibitionMessageResponse updateExhibition(UUID exhibitionId, ExhibitionUpdateRequest request) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (request.getSlug() != null) {
@@ -392,7 +394,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
 
     @Override
     public ExhibitionMessageResponse deleteExhibition(UUID exhibitionId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         // 소속 작품이 남아있으면 FK 제약으로 삭제 자체가 막히므로, 삭제 전에 먼저 정리한다.
@@ -439,7 +441,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     ) throws IOException {
 
         // 1. 전시 조회
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         // 2. 기존 상세 조회
@@ -577,7 +579,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
         }
 
         Exhibition exhibition =
-                exhibitionRepository.findByIdForUpdate(exhibitionId)
+                exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                         .orElseThrow(() -> new ExhibitionException(
                                 ExhibitionErrorCode.EXHIBITION_NOT_FOUND
                         ));
@@ -595,7 +597,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
 
     @Override
     public ExhibitionPublishResponse publishExhibition(UUID exhibitionId, UUID accountId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
@@ -623,7 +625,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
 
     @Override
     public ExhibitionPublishResponse extendExpiresAt(UUID exhibitionId, LocalDateTime expiresAt) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         exhibition.extendExpiresAt(expiresAt);
@@ -634,7 +636,7 @@ public class ExhibitionServiceImpl implements ExhibitionService {
     @Override
     @Transactional(readOnly = true)
     public ExhibitionAdminHomeResponse getAdminHome(UUID exhibitionId, UUID accountId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
