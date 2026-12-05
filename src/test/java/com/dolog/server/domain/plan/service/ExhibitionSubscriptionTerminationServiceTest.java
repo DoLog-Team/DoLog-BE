@@ -180,7 +180,7 @@ class ExhibitionSubscriptionTerminationServiceTest {
                 mock(ExhibitionDetailRepository.class), mock(PlanRepository.class),
                 mock(ArtworkPlanLimitService.class)
         );
-        when(exhibitions.findByIdForUpdate(exhibition.getId())).thenReturn(Optional.of(exhibition));
+        when(exhibitions.findNotDeletedByIdForUpdate(exhibition.getId())).thenReturn(Optional.of(exhibition));
         when(subscriptionRepository.findFirstByExhibitionIdAndStatusInOrderByCreatedAtDesc(
                 exhibition.getId(), ONGOING_STATUSES)).thenReturn(Optional.of(subscription));
         when(settings.findById(SubscriptionServiceImpl.CANCEL_GRACE_DAYS_KEY)).thenReturn(Optional.of(

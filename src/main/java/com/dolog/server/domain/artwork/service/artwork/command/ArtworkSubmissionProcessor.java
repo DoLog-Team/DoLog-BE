@@ -124,6 +124,7 @@ public class ArtworkSubmissionProcessor {
 
         Artist artist = artworkValidator.getLoginArtist(accountId);
         Artwork artwork = artworkValidator.getOwnedArtwork(artworkId, artist);
+        artworkValidator.lockSubmittedExhibitionForUpdate(artwork);
 
         Exhibition exhibition = artwork.getExhibition();
         if (exhibition == null) {
@@ -161,6 +162,6 @@ public class ArtworkSubmissionProcessor {
                 .map(ExhibitionArtistMap::getExhibition)
                 .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTIST_NOT_JOINED_EXHIBITION));
         exhibition.requireNotDeleted();
-        return exhibition;
+        return artworkValidator.lockExhibitionForUpdate(exhibitionId);
     }
 }

@@ -2,6 +2,9 @@ package com.dolog.server.domain.notification.scheduler;
 
 import com.dolog.server.domain.exhibition.entity.Exhibition;
 import com.dolog.server.domain.exhibition.repository.ExhibitionDetailRepository;
+import com.dolog.server.domain.exhibition.repository.ExhibitionRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import com.dolog.server.domain.notification.entity.enums.NotificationType;
 import com.dolog.server.domain.notification.service.NotificationService;
 import com.dolog.server.domain.plan.entity.Subscription;
@@ -27,6 +30,9 @@ public class PlanExpiringNotificationScheduler {
     private final SubscriptionRepository subscriptionRepository;
     private final ExhibitionDetailRepository exhibitionDetailRepository;
     private final NotificationService notificationService;
+    private final ExhibitionRepository exhibitionRepository;
+
+    private final EntityManager entityManager;
 
     // 매일 오전 9시(한국 시간)에 종료일이 D-7/D-3/D-1인 활성 구독의 전시 어드민에게 알림
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Seoul")
@@ -41,7 +47,18 @@ public class PlanExpiringNotificationScheduler {
             );
 
             for (Subscription subscription : targets) {
-                Exhibition exhibition = subscription.getExhibition();
+                Exhibition exhibition = exhibitionRepository
+                        .findNotDeletedByIdForUpdate(subscription.getExhibition().getId())
+                        .orElse(null);
+                if (exhibition == null) {
+                    continue;
+                }
+                entityManager.refresh(subscription, LockModeType.PESSIMISTIC_WRITE);
+                if (subscription.getStatus() != SubscriptionStatus.ACTIVE
+                        || subscription.getEndedAt().isBefore(now.plusDays(daysLeft - 1))
+                        || subscription.getEndedAt().isAfter(now.plusDays(daysLeft))) {
+                    continue;
+                }
                 notificationService.send(
                         exhibition.getAccount(),
                         NotificationType.PLAN_EXPIRING_SOON,
@@ -51,8 +68,8 @@ public class PlanExpiringNotificationScheduler {
                         ),
                         exhibition.getId()
                 );
+                totalSent++;
             }
-            totalSent += targets.size();
         }
 
         log.info("플랜 만료 임박 알림 {}건 발송", totalSent);

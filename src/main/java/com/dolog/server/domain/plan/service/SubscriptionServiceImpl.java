@@ -38,6 +38,7 @@ import com.dolog.server.domain.plan.web.dto.response.SubscriptionStatusUpdateRes
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -100,7 +101,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public List<SubscriptionMyResponse> getMySubscriptions(UUID accountId) {
-        return exhibitionRepository.findByAccountId(accountId)
+        return exhibitionRepository.findByAccountIdAndDeletedAtIsNull(accountId)
                 .flatMap(exhibition -> subscriptionRepository
                         .findFirstByExhibitionIdAndStatusInOrderByCreatedAtDesc(exhibition.getId(), ONGOING_STATUSES))
                 .map(this::toResponse)
@@ -111,7 +112,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public SubscriptionPlanChangeResponse changePlan(UUID exhibitionId, UUID accountId, SubscriptionPlanChangeRequest request) {
-        findOwnedExhibitionOrThrow(exhibitionId, accountId);
+        lockOwnedExhibitionOrThrow(exhibitionId, accountId);
         Subscription subscription = findCurrentSubscriptionOrThrow(exhibitionId);
 
         Plan previousPlan = subscription.getPlan();
@@ -235,9 +236,17 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SubscriptionStatusUpdateResponse updateStatus(UUID subscriptionId, SubscriptionStatusUpdateRequest request) {
-        Subscription subscription = subscriptionRepository.findById(subscriptionId)
+        UUID exhibitionId = subscriptionRepository.findExhibitionIdById(subscriptionId)
+                .orElseThrow(() -> new SubscriptionException(SubscriptionErrorCode.SUBSCRIPTION_NOT_FOUND));
+
+        // 구독 ID로 직접 접근해도 전시 삭제와 직렬화하고 삭제 전시는 변경하지 않는다.
+        exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
+                .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
+
+        // 잠금을 기다리는 동안 해지·만료됐을 수 있으므로 상태를 다시 읽는다.
+        Subscription subscription = subscriptionRepository.findByIdForUpdate(subscriptionId)
                 .orElseThrow(() -> new SubscriptionException(SubscriptionErrorCode.SUBSCRIPTION_NOT_FOUND));
 
         SubscriptionStatus current = subscription.getStatus();
@@ -282,7 +291,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     // 전시 행에 쓰기 락을 걸어, 같은 전시의 해지 요청이 동시에 처리되지 않게 한다
     // 먼저 들어온 요청이 구독을 해지하면, 뒤의 요청은 해지된 구독을 보고 404를 받는다
     private Exhibition lockOwnedExhibitionOrThrow(UUID exhibitionId, UUID accountId) {
-        Exhibition exhibition = exhibitionRepository.findByIdForUpdate(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         if (!exhibition.getAccount().getId().equals(accountId)) {
@@ -296,16 +305,6 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         if (!Boolean.TRUE.equals(plan.getIsActive())) {
             throw new SubscriptionException(SubscriptionErrorCode.PLAN_NOT_ACTIVE);
         }
-    }
-
-    private Exhibition findOwnedExhibitionOrThrow(UUID exhibitionId, UUID accountId) {
-        Exhibition exhibition = exhibitionRepository.findById(exhibitionId)
-                .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
-
-        if (!exhibition.getAccount().getId().equals(accountId)) {
-            throw new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_OWNER);
-        }
-        return exhibition;
     }
 
     private Subscription findCurrentSubscriptionOrThrow(UUID exhibitionId) {

@@ -32,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(showSql = false, properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
-        "spring.flyway.enabled=true"
+        "spring.flyway.enabled=true",
+        "spring.flyway.locations=classpath:db/migration"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)

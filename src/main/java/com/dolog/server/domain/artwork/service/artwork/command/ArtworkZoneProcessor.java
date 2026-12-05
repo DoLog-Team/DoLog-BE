@@ -38,7 +38,7 @@ public class ArtworkZoneProcessor {
             UUID zoneId
     ) {
 
-        Exhibition exhibition = artworkValidator.getOwnedExhibition(accountId, exhibitionId);
+        Exhibition exhibition = artworkValidator.getOwnedExhibitionForUpdate(accountId, exhibitionId);
         ExhibitionZone zone = artworkValidator.validateZone(zoneId, exhibitionId);
         List<Artwork> artworks = artworkValidator.getArtworksInExhibition(exhibitionId, artworkIds);
 

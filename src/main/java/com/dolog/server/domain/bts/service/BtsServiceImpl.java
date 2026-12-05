@@ -74,7 +74,7 @@ public class BtsServiceImpl implements BtsService {
 
         Artwork representativeArtwork = artworks.get(0);
         Exhibition exhibition = representativeArtwork.getExhibition();
-        exhibition.requireNotDeleted();
+        lockExhibitionForMutation(exhibition);
 
         // 1-1. URL의 exhibitionId와 작품의 전시 일치 검증
         if (!Objects.equals(exhibition.getId(), exhibitionId))
@@ -135,7 +135,7 @@ public class BtsServiceImpl implements BtsService {
     public BtsResponse updateBts(UUID exhibitionId, UUID btsId, BtsUpdateRequest request, MultipartFile mainImg) throws IOException {
         Bts bts = btsRepository.findById(btsId)
                 .orElseThrow(() -> new BtsException(BtsErrorCode.BTS_NOT_FOUND));
-        bts.getExhibition().requireNotDeleted();
+        lockExhibitionForMutation(bts.getExhibition());
         if(!bts.getExhibition().getId().equals(exhibitionId)) {
             throw new BtsException(BtsErrorCode.BTS_EXHIBITION_MISMATCH);
         }
@@ -179,7 +179,7 @@ public class BtsServiceImpl implements BtsService {
     public void deleteBts(UUID exhibitionId, UUID btsId) {
         Bts bts = btsRepository.findById(btsId)
                 .orElseThrow(() -> new BtsException(BtsErrorCode.BTS_NOT_FOUND));
-        bts.getExhibition().requireNotDeleted();
+        lockExhibitionForMutation(bts.getExhibition());
         if(!bts.getExhibition().getId().equals(exhibitionId)) {
             throw new BtsException(BtsErrorCode.BTS_EXHIBITION_MISMATCH);
         }
@@ -321,7 +321,7 @@ public class BtsServiceImpl implements BtsService {
     @Transactional
     public BtsMappingUpdateResponse syncBtsMapping(UUID exhibitionId, UUID btsId, BtsMappingUpdateRequest request) {
         // 1. Exhibition 존재 여부 확인
-        Exhibition exhibition = exhibitionRepository.findByIdAndDeletedAtIsNull(exhibitionId)
+        Exhibition exhibition = exhibitionRepository.findNotDeletedByIdForUpdate(exhibitionId)
                 .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
 
         // 2. BTS 조회 및 해당 전시 소속 검증
@@ -385,5 +385,10 @@ public class BtsServiceImpl implements BtsService {
     }
 
 
+
+    private void lockExhibitionForMutation(Exhibition exhibition) {
+        exhibitionRepository.findNotDeletedByIdForUpdate(exhibition.getId())
+                .orElseThrow(() -> new ExhibitionException(ExhibitionErrorCode.EXHIBITION_NOT_FOUND));
+    }
 
 }
