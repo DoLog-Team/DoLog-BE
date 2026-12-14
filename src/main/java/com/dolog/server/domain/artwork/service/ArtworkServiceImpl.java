@@ -11,6 +11,7 @@ import com.dolog.server.domain.artwork.service.artwork.command.ArtworkUpdateProc
 import com.dolog.server.domain.artwork.service.artwork.query.ArtworkQueryService;
 import com.dolog.server.domain.artwork.service.exhibition.ArtworkExhibitionService;
 import com.dolog.server.domain.artwork.service.image.ArtworkImageService;
+import com.dolog.server.domain.artwork.web.dto.request.ArtworkAccountLinkRequest;
 import com.dolog.server.domain.artwork.web.dto.request.ArtworkArtistMappingRequest;
 import com.dolog.server.domain.artwork.web.dto.request.ArtworkArtistRoleRequest;
 import com.dolog.server.domain.artwork.web.dto.request.ArtworkCreateRequest;
@@ -263,6 +264,12 @@ public class ArtworkServiceImpl implements ArtworkService {
     ) {
 
         artworkArtistService.deleteArtistMapping(accountId, artworkId, artistId);
+    }
+
+    @Override
+    public void linkArtworksToAccount(ArtworkAccountLinkRequest request) {
+
+        artworkArtistService.linkArtworksToAccount(request);
     }
 
     //============================================================

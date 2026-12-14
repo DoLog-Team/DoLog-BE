@@ -316,6 +316,17 @@ public class ArtworkController {
         return SuccessResponse.ok(null, "작가 연결이 성공적으로 해제되었습니다.");
     }
 
+    @Operation(summary = "작품을 작가 계정에 연결 (어드민)",
+            description = "두록 어드민 전용. 선택한 작품마다 계정 없는 기존 작가(artistId)를 대상 계정의 작가로 바꿉니다. "
+                    + "작품이 전시에 속해 있으면 계정 작가를 그 전시에 참여(JOINED)시킵니다. 하나라도 실패하면 전부 취소됩니다.")
+    @PreAuthorize("hasRole('DOLOG_ADMIN')")
+    @PatchMapping("/artworks/admin/account-link")
+    public SuccessResponse<Void> linkArtworksToAccount(
+            @Valid @RequestBody ArtworkAccountLinkRequest request) {
+        artworkService.linkArtworksToAccount(request);
+        return SuccessResponse.ok(null, "작품을 작가 계정에 연결했습니다.");
+    }
+
     @Operation(summary = "작품 목록 조회")
     @GetMapping("/exhibitions/{exhibitionId}/artworks")
     public SuccessResponse<ExhibitionArtworkListResponse> getExhibitionArtworks(
