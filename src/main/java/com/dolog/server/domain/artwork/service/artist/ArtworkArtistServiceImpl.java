@@ -150,7 +150,8 @@ public class ArtworkArtistServiceImpl implements ArtworkArtistService {
         ArtistProfile profile = artistProfileProvisionService.ensureProfile(target);
 
         for (ArtworkAccountLinkRequest.Item item : request.artworks().stream().distinct().toList()) {
-            ArtworkArtistMap map = artworkArtistMapRepository.findByArtworkIdAndArtistId(item.artworkId(), item.artistId())
+            // 다른 계정으로 같은 작품을 동시에 연결하면 뒤 요청이 앞 요청을 덮어쓰므로 매핑 행을 잠근다.
+            ArtworkArtistMap map = artworkArtistMapRepository.findByArtworkIdAndArtistIdForUpdate(item.artworkId(), item.artistId())
                     .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTWORK_ARTIST_MAPPING_NOT_FOUND));
             if (map.getArtist().getAccount() != null) {
                 throw new ArtworkException(ArtworkErrorCode.ARTIST_ALREADY_HAS_ACCOUNT);
