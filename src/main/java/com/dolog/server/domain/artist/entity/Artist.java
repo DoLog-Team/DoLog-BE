@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @org.hibernate.annotations.SQLRestriction("deleted_at IS NULL")
+@org.hibernate.annotations.BatchSize(size = 100)
 @Getter
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

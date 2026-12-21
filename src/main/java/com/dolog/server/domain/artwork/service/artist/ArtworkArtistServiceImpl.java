@@ -1,10 +1,20 @@
 package com.dolog.server.domain.artwork.service.artist;
 
 
+import com.dolog.server.domain.account.entity.Account;
+import com.dolog.server.domain.account.entity.enums.AccountStatus;
+import com.dolog.server.domain.account.entity.enums.Role;
+import com.dolog.server.domain.account.repository.AccountRepository;
 import com.dolog.server.domain.artist.entity.Artist;
+import com.dolog.server.domain.artist.exception.artistError.ArtistAccountNotEligibleException;
+import com.dolog.server.domain.artist.exception.artistError.ArtistAccountNotFoundException;
+import com.dolog.server.domain.artist.service.ArtistProfileProvisionService;
+import com.dolog.server.domain.artwork.web.dto.request.ArtworkAccountLinkRequest;
 import com.dolog.server.domain.artwork.web.dto.request.ArtworkArtistMappingRequest;
 import com.dolog.server.domain.artwork.web.dto.request.ArtworkArtistRoleRequest;
 import com.dolog.server.domain.artwork.support.ArtworkValidator;
+import com.dolog.server.domain.exhibition.entity.Exhibition;
+import com.dolog.server.domain.exhibition.entity.ExhibitionArtistMap;
 import com.dolog.server.domain.exhibition.entity.enums.ExhibitionArtistStatus;
 import com.dolog.server.domain.exhibition.repository.ExhibitionArtistMapRepository;
 import com.dolog.server.domain.artwork.web.dto.response.ArtworkArtistMappingResponse;
@@ -35,6 +45,8 @@ public class ArtworkArtistServiceImpl implements ArtworkArtistService {
     private final ArtworkArtistMapRepository artworkArtistMapRepository;
     private final ArtworkValidator artworkValidator;
     private final ExhibitionArtistMapRepository exhibitionArtistMapRepository;
+    private final AccountRepository accountRepository;
+    private final ArtistProfileProvisionService artistProfileProvisionService;
 
     // 공동 작가의 공통 프로필을 연결해야 해서 출품된 작품에만 등록할 수 있다.
     // 작가는 전시 필수 항목이 아니라서 작가 연결이 바뀌어도 공개 상태는 다시 검사하지 않는다.
@@ -121,6 +133,50 @@ public class ArtworkArtistServiceImpl implements ArtworkArtistService {
 
         return artworkArtistMapRepository.findByArtworkIdAndArtistId(artworkId, artistId)
                 .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTWORK_ARTIST_MAPPING_NOT_FOUND));
+    }
+
+    // 로그인이 없던 v1 작품을 관리자가 v2 작가 계정으로 옮긴다. 역할은 유지하고 작가·프로필만 바꾼다.
+    // 계정 있는 작가의 매핑은 남의 작품을 뺏는 셈이라 막는다.
+    // 작품이 속한 전시에는 관리자 직접 추가와 같이 계정 작가를 JOINED로 넣는다.
+    @Override
+    public void linkArtworksToAccount(ArtworkAccountLinkRequest request) {
+
+        Account account = accountRepository.findByIdForUpdate(request.accountId())
+                .orElseThrow(ArtistAccountNotFoundException::new);
+        if (account.getRole() != Role.ARTIST_ADMIN || account.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ArtistAccountNotEligibleException();
+        }
+        Artist target = artworkValidator.getLoginArtist(account.getId());
+        ArtistProfile profile = artistProfileProvisionService.ensureProfile(target);
+
+        for (ArtworkAccountLinkRequest.Item item : request.artworks().stream().distinct().toList()) {
+            // 다른 계정으로 같은 작품을 동시에 연결하면 뒤 요청이 앞 요청을 덮어쓰므로 매핑 행을 잠근다.
+            ArtworkArtistMap map = artworkArtistMapRepository.findByArtworkIdAndArtistIdForUpdate(item.artworkId(), item.artistId())
+                    .orElseThrow(() -> new ArtworkException(ArtworkErrorCode.ARTWORK_ARTIST_MAPPING_NOT_FOUND));
+            if (map.getArtist().getAccount() != null) {
+                throw new ArtworkException(ArtworkErrorCode.ARTIST_ALREADY_HAS_ACCOUNT);
+            }
+            if (map.getArtwork().isLinkedTo(target.getId())) {
+                throw new ArtworkException(ArtworkErrorCode.CO_ARTIST_ALREADY_LINKED);
+            }
+            map.updateArtistProfile(target, profile, null);
+            joinExhibition(map.getArtwork().getExhibition(), target);
+        }
+    }
+
+    private void joinExhibition(Exhibition exhibition, Artist artist) {
+        if (exhibition == null || exhibition.isDeleted()) {
+            return;
+        }
+        exhibitionArtistMapRepository.findByExhibitionIdAndArtistId(exhibition.getId(), artist.getId())
+                .ifPresentOrElse(
+                        // 기존 참여 이력은 UNIQUE 제약 때문에 새 행을 만들지 않고 복구한다.
+                        joined -> joined.updateStatus(ExhibitionArtistStatus.JOINED),
+                        () -> exhibitionArtistMapRepository.save(ExhibitionArtistMap.builder()
+                                .exhibition(exhibition)
+                                .artist(artist)
+                                .status(ExhibitionArtistStatus.JOINED)
+                                .build()));
     }
 
     private boolean isJoined(UUID exhibitionId, UUID artistId) {

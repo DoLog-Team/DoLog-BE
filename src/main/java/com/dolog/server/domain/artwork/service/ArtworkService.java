@@ -49,6 +49,8 @@ public interface ArtworkService {
 
     void deleteArtistMapping(UUID accountId, UUID artworkId, UUID artistId);
 
+    void linkArtworksToAccount(ArtworkAccountLinkRequest request);
+
     ExhibitionArtworkListResponse getExhibitionArtworkList(UUID exhibitionId, String zone, String category, String search);
 
     /**
